@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\ExpireIdlePanelSession;
 use App\Models\User;
 use App\Notifications\PanelLoginCode;
 use Illuminate\Http\RedirectResponse;
@@ -75,6 +76,7 @@ class PanelLoginController extends Controller
 
         $request->session()->forget(self::SESSION_KEY);
         Auth::guard('web')->login($user);
+        $request->session()->put(ExpireIdlePanelSession::LAST_ACTIVITY, now()->timestamp);
 
         return redirect('/');
     }

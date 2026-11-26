@@ -17,6 +17,7 @@ class PanelLoginTest extends TestCase
 
     public function test_the_password_does_not_authenticate_until_the_email_code_is_verified(): void
     {
+        $this->freezeTime();
         Route::get('/_test/panel-private', fn () => 'Private')->middleware(['web', 'auth:web']);
         [$user, $code] = $this->startChallenge();
 
@@ -24,7 +25,9 @@ class PanelLoginTest extends TestCase
         $this->get('/_test/panel-private')->assertRedirect();
         $this->assertGuest('web');
 
-        $this->post('/panel/login/code', ['code' => $code])->assertRedirect('/');
+        $this->post('/panel/login/code', ['code' => $code])
+            ->assertRedirect('/')
+            ->assertSessionHas('panel_last_activity_at', now()->timestamp);
         $this->assertAuthenticatedAs($user, 'web');
         $this->get('/_test/panel-private')->assertOk();
     }
