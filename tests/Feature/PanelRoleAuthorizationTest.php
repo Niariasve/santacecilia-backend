@@ -76,4 +76,14 @@ class PanelRoleAuthorizationTest extends TestCase
             }
         }
     }
+
+    public function test_deleting_a_user_removes_their_role_assignments(): void
+    {
+        $user = User::factory()->create();
+        DB::table('user_roles')->insert(['user_id' => $user->id, 'role' => 'accountant']);
+
+        $this->assertTrue($user->delete());
+        $this->assertDatabaseMissing('users', ['id' => $user->id]);
+        $this->assertDatabaseMissing('user_roles', ['user_id' => $user->id]);
+    }
 }

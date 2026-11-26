@@ -8,7 +8,7 @@ return new class () extends Migration {
     public function up(): void
     {
         Schema::create('user_roles', function (Blueprint $table): void {
-            $table->foreignId('user_id')->constrained();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->enum('role', ['administrator', 'accountant']);
             $table->primary(['user_id', 'role']);
         });
