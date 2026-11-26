@@ -51,5 +51,7 @@ Abrir Codex desde la raíz del proyecto y verificar que reconozca `laravel-boost
 
 ## Decisiones del proyecto
 
+- [Documentos de contexto](docs/contexto/README.md) e [instrucciones para agentes](AGENTS.md)
+
 - [Entorno y autenticación](docs/decisiones/001-entorno-y-autenticacion.md)
 - [Reglas operativas de fase 1](docs/decisiones/002-reglas-operativas-fase-1.md)

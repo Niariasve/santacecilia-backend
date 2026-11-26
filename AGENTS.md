@@ -1,0 +1,27 @@
+# Santa Cecilia — Instrucciones del repositorio
+
+## Alcance
+
+- Implementar solo la fase 1: panel web y API REST en Laravel. Flutter se mantiene en otro repositorio; no modificarlo ni asumir qué funcionalidades ya consume.
+- Antes de editar, revisar `git status`, preservar cambios ajenos y vincular la tarea con su HU, RF y RNF. No hacer commits, push, despliegues ni cambios de esquema o dependencias sin autorización.
+
+## Fuentes
+
+- [RF](docs/contexto/RF.md): alcance y fase. [RNF](docs/contexto/RNF.md): calidad y cómo verificarla. [HU](docs/contexto/HU.md): criterios de aceptación.
+- [Glosario](docs/contexto/GLOSARIO.md): términos y estados. Usar identificadores de dominio en español sin tildes ni ñ, manteniendo las convenciones nativas de Laravel.
+- [CLAUDE.md](docs/contexto/CLAUDE.md): restricciones y decisiones originales. [DESIGN.md](docs/contexto/DESIGN.md): diseño del residente en Flutter, no del panel.
+- [Decisiones](docs/decisiones/): consultar las reglas acordadas de entorno y las interpretaciones de fase 1. No editar los originales para resolver discrepancias. Si una discrepancia sin resolver afecta alcance, seguridad, datos o contratos, señalarla antes de implementar.
+
+## Desarrollo y seguridad
+
+- Compartir casos de uso y políticas entre panel y API. Autorizar en servidor por rol, vínculo vigente con la villa y autoría cuando aplique. No confiar en la villa seleccionada por el cliente.
+- SQLite para desarrollo y pruebas rápidas; Supabase PostgreSQL para el piloto. Verificar migraciones, restricciones y concurrencia en PostgreSQL aislado antes del piloto. Nunca ejecutar pruebas contra producción ni usar secretos o datos personales reales en código, pruebas, logs o memoria.
+- Usar Sanctum para la API móvil; para el panel, sesión web con OTP e inactividad de 30 minutos. Mantener archivos privados y emitir enlaces temporales solo después de autorizar. No duplicar reglas de negocio entre canales.
+- Usar Laravel Boost local para contexto y documentación compatible. Seguir ODD y las herramientas de revisión disponibles sin cambiar la configuración global. Recuperar al inicio y resumir al cierre en Engram si el proyecto está correctamente vinculado; los acuerdos compartidos van en Git.
+
+## TDD y cierre
+
+1. Convertir cada criterio de aceptación en una prueba; observar RED por falta del comportamiento, no por un error de entorno.
+2. Implementar lo mínimo, observar GREEN y refactorizar sin debilitar pruebas. Cubrir accesos denegados, límites y transiciones inválidas que correspondan.
+3. Ejecutar `composer test` y `php vendor/bin/pint --test`. Revisar el cambio, actualizar OpenAPI si afecta un contrato y registrar evidencia por criterio. Mantener la meta de cobertura de lógica de negocio definida en RNF-18.
+4. Distinguir backend verificado de historia integrada con Flutter. Informar verificaciones pendientes; no declarar cumplido un RNF sin evidencia.
