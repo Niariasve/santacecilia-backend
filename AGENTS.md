@@ -1,5 +1,9 @@
 # Santa Cecilia — Instrucciones del repositorio
 
+## Comunicación
+
+- Responder de forma precisa y concisa: empezar por el resultado o la acción necesaria y ampliar solo cuando haga falta para entender una decisión, un riesgo o una limitación.
+
 ## Alcance
 
 - Implementar solo la fase 1: panel web y API REST en Laravel. Flutter se mantiene en otro repositorio; no modificarlo ni asumir qué funcionalidades ya consume.
