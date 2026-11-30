@@ -23,6 +23,18 @@
 - Usar Sanctum para la API móvil; para el panel, sesión web con OTP e inactividad de 30 minutos. Mantener archivos privados y emitir enlaces temporales solo después de autorizar. No duplicar reglas de negocio entre canales.
 - Usar Laravel Boost local para contexto y documentación compatible. Seguir ODD y las herramientas de revisión disponibles sin cambiar la configuración global. Recuperar al inicio y resumir al cierre en Engram si el proyecto está correctamente vinculado; los acuerdos compartidos van en Git.
 
+## Subagentes de Gentle AI
+
+El proyecto solicita delegación explícita cuando se cumplan los criterios ODD. En tareas de implementación, identificar antes de escribir qué trabajo requiere exploración, implementación delegada o verificación independiente:
+
+| Rol | Cuándo delegar | Modelo y esfuerzo |
+| --- | --- | --- |
+| `odd-explorer` | Hace falta mapear código o dependencias más allá de una inspección breve. | `gpt-6.1-luna`, `high` |
+| `odd-worker` | Hay unidades de implementación independientes que justifican trabajo paralelo o se alcanza el límite de contexto de ODD. | `gpt-6.1-luna`, `high` |
+| `odd-verify` | El cambio toca un riesgo concreto de ODD, después de las pruebas del implementador. | `gpt-6.1-sol`, `medium` |
+
+Usar las asignaciones del orquestador instalado si se actualizan. Si el modelo indicado no está disponible, informar el bloqueo sin sustituirlo automáticamente. Coordinar superficies de edición disjuntas y esperar los resultados antes de continuar. Los cambios pequeños sin criterio de delegación se hacen directamente.
+
 ## TDD y cierre
 
 1. Convertir cada criterio de aceptación en una prueba; observar RED por falta del comportamiento, no por un error de entorno.
