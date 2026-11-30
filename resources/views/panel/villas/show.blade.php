@@ -29,7 +29,14 @@
             <dd>{{ $villa->block }}</dd>
             <dt>Número</dt>
             <dd>{{ $villa->number }}</dd>
+            <dt>Estado de registro</dt>
+            <dd>{{ $villa->registrationStatusLabel() }}</dd>
         </dl>
+        @if (! $villa->has_active_owner && ! $villa->has_pending_invitation)
+            @can('inviteOwner', App\Models\Villa::class)
+                <a href="{{ route('panel.villas.invitations.create', $villa) }}">Invitar al propietario</a>
+            @endcan
+        @endif
     </main>
 </body>
 </html>

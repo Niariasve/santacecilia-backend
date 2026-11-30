@@ -42,7 +42,7 @@ class PanelVillaIndexTest extends TestCase
         $this->get('/panel/villas')->assertOk()->assertViewHas('villas', fn ($villas): bool =>
             $villas->count() === 25
             && $villas->hasMorePages()
-            && array_keys($villas->first()->getAttributes()) === ['id', 'stage', 'block', 'number']
+            && array_keys($villas->first()->getAttributes()) === ['id', 'stage', 'block', 'number', 'has_active_owner', 'has_pending_invitation']
             && $villas->last()->number === '025');
 
         $this->get('/panel/villas?page=2')->assertOk()->assertViewHas('villas', fn ($villas): bool =>

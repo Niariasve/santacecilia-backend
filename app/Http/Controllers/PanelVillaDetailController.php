@@ -13,7 +13,7 @@ class PanelVillaDetailController extends Controller
         abort_if($id === false, 404);
 
         return view('panel.villas.show', [
-            'villa' => Villa::query()->findOrFail($id, ['stage', 'block', 'number']),
+            'villa' => Villa::query()->select(['id', 'stage', 'block', 'number'])->withRegistrationStatus()->findOrFail($id),
         ]);
     }
 }

@@ -17,6 +17,11 @@ class VillaPolicy
         return $this->isAdministrator($user);
     }
 
+    public function inviteOwner(User $user): bool
+    {
+        return $this->isAdministrator($user);
+    }
+
     private function isAdministrator(User $user): bool
     {
         return DB::table('user_roles')

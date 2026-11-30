@@ -11,10 +11,12 @@ class PanelVillaIndexController extends Controller
     {
         return view('panel.villas.index', [
             'villas' => Villa::query()
+                ->select(['id', 'stage', 'block', 'number'])
+                ->withRegistrationStatus()
                 ->orderBy('stage')
                 ->orderBy('block')
                 ->orderBy('number')
-                ->simplePaginate(25, ['id', 'stage', 'block', 'number']),
+                ->simplePaginate(25),
         ]);
     }
 }

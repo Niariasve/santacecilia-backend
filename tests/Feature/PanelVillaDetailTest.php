@@ -21,10 +21,10 @@ class PanelVillaDetailTest extends TestCase
 
         $this->get('/panel/villas')->assertOk()->assertSee('href="'.url($url).'"', false);
         $this->get($url)->assertOk()->assertSee('lang="es"', false)
-            ->assertViewHas('villa', fn (Villa $item): bool => array_keys($item->getAttributes()) === ['stage', 'block', 'number'])
+            ->assertViewHas('villa', fn (Villa $item): bool => array_keys($item->getAttributes()) === ['id', 'stage', 'block', 'number', 'has_active_owner', 'has_pending_invitation'])
             ->assertSeeTextInOrder(['Etapa', '02', 'Manzana', '007', 'Número', '001'])
             ->assertDontSeeText('Propietario')
-            ->assertDontSeeText('Estado de registro');
+            ->assertSeeText('Sin registrar');
     }
 
     public function test_an_accountant_cannot_access_a_detail_or_discover_whether_it_exists(): void

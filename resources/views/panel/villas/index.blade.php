@@ -30,6 +30,7 @@
                         <th scope="col">Etapa</th>
                         <th scope="col">Manzana</th>
                         <th scope="col">Número</th>
+                        <th scope="col">Estado de registro</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -38,6 +39,7 @@
                             <td>{{ $villa->stage }}</td>
                             <td>{{ $villa->block }}</td>
                             <td><a href="{{ route('panel.villas.show', $villa->id) }}">{{ $villa->number }}</a></td>
+                            <td>{{ $villa->registrationStatusLabel() }}</td>
                         </tr>
                     @endforeach
                 </tbody>
