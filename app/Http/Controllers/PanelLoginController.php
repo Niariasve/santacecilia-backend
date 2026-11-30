@@ -20,11 +20,21 @@ class PanelLoginController extends Controller
 
     public function start(Request $request): RedirectResponse
     {
-        $credentials = $request->validate(['email' => 'required|email|max:255', 'password' => 'required|string|max:1024']);
+        $credentials = $request->validate(
+            ['email' => 'required|email|max:255', 'password' => 'required|string|max:1024'],
+            [
+                'email.required' => 'Ingresa tu correo electrónico.',
+                'email.email' => 'Ingresa un correo electrónico válido.',
+                'email.max' => 'El correo electrónico no puede superar los 255 caracteres.',
+                'password.required' => 'Ingresa tu contraseña.',
+                'password.string' => 'Ingresa una contraseña válida.',
+                'password.max' => 'La contraseña no puede superar los 1024 caracteres.',
+            ],
+        );
         $guard = Auth::guard('web');
 
         if (! $guard->validate($credentials) || Gate::forUser($user = $guard->getLastAttempted())->denies('has-panel-role')) {
-            return redirect()->route('login')->withErrors(['email' => 'Unable to sign in.']);
+            return redirect()->route('login')->withErrors(['email' => 'No se pudo iniciar sesión.']);
         }
 
         $request->session()->forget(self::SESSION_KEY);
@@ -88,6 +98,6 @@ class PanelLoginController extends Controller
 
     private function invalidCode(): RedirectResponse
     {
-        return redirect()->route('login')->withErrors(['code' => 'The code is invalid or has expired.']);
+        return redirect()->route('login')->withErrors(['code' => 'El código no es válido o ha caducado.']);
     }
 }

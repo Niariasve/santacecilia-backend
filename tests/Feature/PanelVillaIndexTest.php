@@ -16,10 +16,11 @@ class PanelVillaIndexTest extends TestCase
     public function test_an_administrator_can_list_villas_with_their_original_identifiers(): void
     {
         $this->signInToPanel('administrator');
-        Villa::query()->create(['etapa' => '02', 'manzana' => '007', 'numero' => '001']);
-        Villa::query()->create(['etapa' => '01', 'manzana' => '003', 'numero' => '004']);
+        Villa::query()->create(['stage' => '02', 'block' => '007', 'number' => '001']);
+        Villa::query()->create(['stage' => '01', 'block' => '003', 'number' => '004']);
 
-        $this->get('/panel/villas')->assertOk()
+        $this->get('/panel/villas')->assertOk()->assertSee('lang="es"', false)
+            ->assertSeeTextInOrder(['Etapa', 'Manzana', 'Número'])
             ->assertSeeTextInOrder(['01', '003', '004', '02', '007', '001']);
     }
 
@@ -27,7 +28,7 @@ class PanelVillaIndexTest extends TestCase
     {
         $this->signInToPanel('administrator');
 
-        $this->get('/panel/villas')->assertOk()->assertSeeText('No villas found.');
+        $this->get('/panel/villas')->assertOk()->assertSeeText('No se encontraron villas.');
     }
 
     public function test_each_page_contains_only_the_villa_identifiers(): void
@@ -35,17 +36,17 @@ class PanelVillaIndexTest extends TestCase
         $this->signInToPanel('administrator');
 
         foreach (range(1, 26) as $number) {
-            Villa::query()->create(['etapa' => '01', 'manzana' => '001', 'numero' => sprintf('%03d', $number)]);
+            Villa::query()->create(['stage' => '01', 'block' => '001', 'number' => sprintf('%03d', $number)]);
         }
 
         $this->get('/panel/villas')->assertOk()->assertViewHas('villas', fn ($villas): bool =>
             $villas->count() === 25
             && $villas->hasMorePages()
-            && array_keys($villas->first()->getAttributes()) === ['etapa', 'manzana', 'numero']
-            && $villas->last()->numero === '025');
+            && array_keys($villas->first()->getAttributes()) === ['stage', 'block', 'number']
+            && $villas->last()->number === '025');
 
         $this->get('/panel/villas?page=2')->assertOk()->assertViewHas('villas', fn ($villas): bool =>
-            $villas->count() === 1 && ! $villas->hasMorePages() && $villas->first()->numero === '026');
+            $villas->count() === 1 && ! $villas->hasMorePages() && $villas->first()->number === '026');
     }
 
     public function test_a_guest_must_sign_in_to_view_villas(): void

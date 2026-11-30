@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,34 +19,34 @@
     <main>
         <h1 id="villa-heading">Villas</h1>
         @if ($villas->isEmpty())
-            <p>No villas found.</p>
+            <p>No se encontraron villas.</p>
         @else
             <table aria-labelledby="villa-heading">
                 <thead>
                     <tr>
-                        <th scope="col">Stage</th>
-                        <th scope="col">Block</th>
-                        <th scope="col">Number</th>
+                        <th scope="col">Etapa</th>
+                        <th scope="col">Manzana</th>
+                        <th scope="col">Número</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($villas as $villa)
                         <tr>
-                            <td>{{ $villa->etapa }}</td>
-                            <td>{{ $villa->manzana }}</td>
-                            <td>{{ $villa->numero }}</td>
+                            <td>{{ $villa->stage }}</td>
+                            <td>{{ $villa->block }}</td>
+                            <td>{{ $villa->number }}</td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
         @endif
         @if ($villas->previousPageUrl() || $villas->nextPageUrl())
-            <nav aria-label="Villa pages">
+            <nav aria-label="Páginas del listado de villas">
                 @if ($villas->previousPageUrl())
-                    <a href="{{ $villas->previousPageUrl() }}" rel="prev">Previous page</a>
+                    <a href="{{ $villas->previousPageUrl() }}" rel="prev">Página anterior</a>
                 @endif
                 @if ($villas->nextPageUrl())
-                    <a href="{{ $villas->nextPageUrl() }}" rel="next">Next page</a>
+                    <a href="{{ $villas->nextPageUrl() }}" rel="next">Página siguiente</a>
                 @endif
             </nav>
         @endif

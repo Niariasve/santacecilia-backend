@@ -9,6 +9,7 @@ class PanelLoginCode extends Notification
 {
     public function __construct(public readonly string $code)
     {
+        $this->locale('es');
     }
 
     public function via(object $notifiable): array
@@ -20,8 +21,10 @@ class PanelLoginCode extends Notification
     {
         return (new MailMessage())
             ->mailer('smtp')
-            ->subject('Panel sign-in code')
-            ->line('Your one-time code is: '.$this->code)
-            ->line('The code expires in 5 minutes.');
+            ->subject('Código de acceso al panel')
+            ->greeting('Hola')
+            ->line('Tu código de un solo uso es: '.$this->code)
+            ->line('El código caduca en 5 minutos.')
+            ->salutation('Santa Cecilia');
     }
 }
