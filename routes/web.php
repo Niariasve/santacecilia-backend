@@ -3,6 +3,7 @@
 use App\Http\Controllers\PanelLoginController;
 use App\Http\Controllers\PanelVillaDetailController;
 use App\Http\Controllers\PanelVillaIndexController;
+use App\Http\Controllers\PanelVillaCreateController;
 use App\Http\Middleware\ExpireIdlePanelSession;
 use App\Models\Villa;
 use Illuminate\Support\Facades\Route;
@@ -12,12 +13,13 @@ Route::get('/', function () {
 });
 
 Route::middleware([ExpireIdlePanelSession::class, 'auth:web'])
-    ->can('viewAny', Villa::class)
     ->prefix('panel/villas')
     ->name('panel.villas.')
     ->group(function (): void {
-        Route::get('/', PanelVillaIndexController::class)->name('index');
-        Route::get('/{villaId}', PanelVillaDetailController::class)->whereNumber('villaId')->name('show');
+        Route::get('/', PanelVillaIndexController::class)->can('viewAny', Villa::class)->name('index');
+        Route::get('/create', [PanelVillaCreateController::class, 'create'])->can('create', Villa::class)->name('create');
+        Route::post('/', [PanelVillaCreateController::class, 'store'])->can('create', Villa::class)->name('store');
+        Route::get('/{villaId}', PanelVillaDetailController::class)->whereNumber('villaId')->can('viewAny', Villa::class)->name('show');
     });
 
 Route::middleware([ExpireIdlePanelSession::class, 'guest:web'])->group(function (): void {

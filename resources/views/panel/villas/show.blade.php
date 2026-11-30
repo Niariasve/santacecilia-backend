@@ -19,6 +19,9 @@
     <main>
         <a href="{{ route('panel.villas.index') }}">Volver al listado de villas</a>
         <h1>Detalle de villa</h1>
+        @if (session('status'))
+            <p role="status">{{ session('status') }}</p>
+        @endif
         <dl>
             <dt>Etapa</dt>
             <dd>{{ $villa->stage }}</dd>

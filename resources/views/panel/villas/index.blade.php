@@ -18,6 +18,9 @@
 <body>
     <main>
         <h1 id="villa-heading">Villas</h1>
+        @can('create', App\Models\Villa::class)
+            <p><a href="{{ route('panel.villas.create') }}">Nueva villa</a></p>
+        @endcan
         @if ($villas->isEmpty())
             <p>No se encontraron villas.</p>
         @else
