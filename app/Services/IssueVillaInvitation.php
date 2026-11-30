@@ -10,9 +10,10 @@ use Illuminate\Validation\ValidationException;
 
 class IssueVillaInvitation
 {
-    public function issue(int $villaId, User $issuer, array $contact): string
+    /** @return array{code: string, expires_at: string} */
+    public function issue(int $villaId, User $issuer, array $contact): array
     {
-        return DB::transaction(function () use ($villaId, $issuer, $contact): string {
+        return DB::transaction(function () use ($villaId, $issuer, $contact): array {
             $villa = Villa::query()->lockForUpdate()->findOrFail($villaId);
 
             if ($villa->activeOwnerships()->exists()) {
@@ -25,6 +26,7 @@ class IssueVillaInvitation
 
             $code = strtoupper(bin2hex(random_bytes(12)));
             $now = now();
+            $expiresAt = $now->copy()->addDays(7)->toDateTimeString();
             DB::table('villa_invitations')->insert([
                 'villa_id' => $villa->id,
                 'created_by' => $issuer->id,
@@ -34,10 +36,10 @@ class IssueVillaInvitation
                 'encrypted_code' => Crypt::encryptString($code),
                 'code_hash' => hash('sha256', $code),
                 'created_at' => $now,
-                'expires_at' => $now->copy()->addDays(7),
+                'expires_at' => $expiresAt,
             ]);
 
-            return $code;
+            return ['code' => $code, 'expires_at' => $expiresAt];
         }, 3);
     }
 }

@@ -10,7 +10,6 @@
     <a href="{{ route('panel.villas.show', $villa) }}">Volver al detalle de la villa</a>
     <h1>Invitar al propietario</h1>
     <p>Etapa {{ $villa->stage }} · Manzana {{ $villa->block }} · Número {{ $villa->number }}</p>
-    <h2>Entrega física</h2>
     @if ($errors->any())
         <ul role="alert">
             @foreach ($errors->all() as $error)
@@ -28,6 +27,11 @@
             <p><label for="name">Nombre</label> <input id="name" name="name" required maxlength="255"></p>
             <p><label for="phone">Teléfono</label> <input id="phone" name="phone" type="tel" required maxlength="64"></p>
             <p><label for="email">Correo electrónico</label> <input id="email" name="email" type="email" required maxlength="255"></p>
+            <fieldset>
+                <legend>Medio de entrega</legend>
+                <label><input type="radio" name="delivery" value="physical" checked> Entrega física</label>
+                <label><input type="radio" name="delivery" value="email"> Correo electrónico</label>
+            </fieldset>
             <button>Generar código</button>
         </form>
     @endif

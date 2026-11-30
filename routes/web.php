@@ -25,6 +25,8 @@ Route::middleware([ExpireIdlePanelSession::class, 'auth:web'])
             ->whereNumber('villaId')->can('inviteOwner', Villa::class)->name('invitations.create');
         Route::post('/{villaId}/invitations', [PanelVillaInvitationController::class, 'store'])
             ->whereNumber('villaId')->can('inviteOwner', Villa::class)->name('invitations.store');
+        Route::post('/{villaId}/invitations/resend', [PanelVillaInvitationController::class, 'resend'])
+            ->whereNumber('villaId')->can('inviteOwner', Villa::class)->name('invitations.resend');
     });
 
 Route::middleware([ExpireIdlePanelSession::class, 'guest:web'])->group(function (): void {

@@ -22,6 +22,9 @@
         @if (session('status'))
             <p role="status">{{ session('status') }}</p>
         @endif
+        @error('delivery')
+            <p role="alert">{{ $message }}</p>
+        @enderror
         <dl>
             <dt>Etapa</dt>
             <dd>{{ $villa->stage }}</dd>
@@ -35,6 +38,14 @@
         @if (! $villa->has_active_owner && ! $villa->has_pending_invitation)
             @can('inviteOwner', App\Models\Villa::class)
                 <a href="{{ route('panel.villas.invitations.create', $villa) }}">Invitar al propietario</a>
+            @endcan
+        @endif
+        @if (! $villa->has_active_owner && $villa->has_pending_invitation)
+            @can('inviteOwner', App\Models\Villa::class)
+                <form action="{{ route('panel.villas.invitations.resend', $villa) }}" method="post">
+                    @csrf
+                    <button>Reenviar por correo</button>
+                </form>
             @endcan
         @endif
     </main>
