@@ -9,10 +9,10 @@ return new class () extends Migration {
     {
         Schema::create('villas', function (Blueprint $table): void {
             $table->id();
-            $table->text('etapa');
-            $table->text('manzana');
-            $table->text('numero');
-            $table->unique(['etapa', 'manzana', 'numero']);
+            $table->text('stage');
+            $table->text('block');
+            $table->text('number');
+            $table->unique(['stage', 'block', 'number']);
         });
     }
 
