@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\PanelLoginController;
+use App\Http\Controllers\PanelVillaDetailController;
 use App\Http\Controllers\PanelVillaIndexController;
 use App\Http\Middleware\ExpireIdlePanelSession;
 use App\Models\Villa;
@@ -10,10 +11,14 @@ Route::get('/', function () {
     return view('home');
 });
 
-Route::get('/panel/villas', PanelVillaIndexController::class)
-    ->middleware([ExpireIdlePanelSession::class, 'auth:web'])
+Route::middleware([ExpireIdlePanelSession::class, 'auth:web'])
     ->can('viewAny', Villa::class)
-    ->name('panel.villas.index');
+    ->prefix('panel/villas')
+    ->name('panel.villas.')
+    ->group(function (): void {
+        Route::get('/', PanelVillaIndexController::class)->name('index');
+        Route::get('/{villaId}', PanelVillaDetailController::class)->whereNumber('villaId')->name('show');
+    });
 
 Route::middleware([ExpireIdlePanelSession::class, 'guest:web'])->group(function (): void {
     Route::view('/panel/login', 'panel.login')->name('login');

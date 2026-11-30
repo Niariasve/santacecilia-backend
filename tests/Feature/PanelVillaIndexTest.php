@@ -31,7 +31,7 @@ class PanelVillaIndexTest extends TestCase
         $this->get('/panel/villas')->assertOk()->assertSeeText('No se encontraron villas.');
     }
 
-    public function test_each_page_contains_only_the_villa_identifiers(): void
+    public function test_each_page_contains_only_the_villa_identifiers_and_detail_link_keys(): void
     {
         $this->signInToPanel('administrator');
 
@@ -42,7 +42,7 @@ class PanelVillaIndexTest extends TestCase
         $this->get('/panel/villas')->assertOk()->assertViewHas('villas', fn ($villas): bool =>
             $villas->count() === 25
             && $villas->hasMorePages()
-            && array_keys($villas->first()->getAttributes()) === ['stage', 'block', 'number']
+            && array_keys($villas->first()->getAttributes()) === ['id', 'stage', 'block', 'number']
             && $villas->last()->number === '025');
 
         $this->get('/panel/villas?page=2')->assertOk()->assertViewHas('villas', fn ($villas): bool =>

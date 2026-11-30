@@ -34,7 +34,7 @@
                         <tr>
                             <td>{{ $villa->stage }}</td>
                             <td>{{ $villa->block }}</td>
-                            <td>{{ $villa->number }}</td>
+                            <td><a href="{{ route('panel.villas.show', $villa->id) }}">{{ $villa->number }}</a></td>
                         </tr>
                     @endforeach
                 </tbody>

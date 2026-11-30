@@ -14,7 +14,7 @@ class PanelVillaIndexController extends Controller
                 ->orderBy('stage')
                 ->orderBy('block')
                 ->orderBy('number')
-                ->simplePaginate(25, ['stage', 'block', 'number']),
+                ->simplePaginate(25, ['id', 'stage', 'block', 'number']),
         ]);
     }
 }
