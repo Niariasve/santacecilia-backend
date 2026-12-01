@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ResidentLoginController;
 use App\Http\Controllers\ResidentMobileController;
+use App\Http\Controllers\ResidentPasswordResetController;
 use App\Http\Controllers\ResidentRegistrationController;
 use App\Http\Middleware\EnsureResidentMobileAccess;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +21,10 @@ Route::prefix('resident-registration')->group($registrationRoutes);
 Route::prefix('v1')->group(function () use ($registrationRoutes): void {
     Route::prefix('resident-registration')->group($registrationRoutes);
     Route::post('/auth/login', ResidentLoginController::class)->middleware('throttle:10,1,resident-login');
+    Route::post('/auth/password-recovery/challenge', [ResidentPasswordResetController::class, 'challenge'])
+        ->middleware('throttle:5,1,resident-password-challenge');
+    Route::post('/auth/password-recovery/reset', [ResidentPasswordResetController::class, 'reset'])
+        ->middleware('throttle:10,1,resident-password-reset');
 
     Route::middleware(['auth:sanctum', EnsureResidentMobileAccess::class])->group(function (): void {
         Route::get('/me', [ResidentMobileController::class, 'me']);

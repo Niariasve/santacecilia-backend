@@ -1,11 +1,11 @@
 openapi: 3.0.3
 info:
   title: Santa Cecilia API
-  version: 0.4.0
+  version: 0.5.0
   description: >-
     REST API for residents. Prefer /api/v1 for new clients. The unversioned
     registration aliases use the same invitation, challenge and request limits.
-    Registration does not issue a token. Password recovery is not yet available.
+    Registration and password recovery do not issue tokens.
 paths:
   /api/resident-registration/validate:
     $ref: '#/paths/~1api~1v1~1resident-registration~1validate'
@@ -97,7 +97,7 @@ paths:
               type: object
               required: [identifier, password, device_name]
               properties:
-                identifier: { type: string, maxLength: 255, description: Verified email or normalized phone. }
+                identifier: { type: string, maxLength: 255, description: Verified email or a phone in Ecuadorian national format or with an international country prefix. Laravel normalizes the phone. }
                 password: { type: string, format: password, maxLength: 72 }
                 device_name: { type: string, maxLength: 100 }
       responses:
@@ -113,6 +113,50 @@ paths:
                   token_type: { type: string, enum: [Bearer] }
         '401': { description: Invalid credentials (code invalid_credentials). }
         '403': { description: A disabled account or an account not eligible for resident access. }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
+  /api/v1/auth/password-recovery/challenge:
+    post:
+      summary: Request a password recovery code for a verified email
+      description: Always returns an opaque challenge identifier for a syntactically valid email, even if not eligible. Wait at least one minute before requesting again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email, maxLength: 255 }
+      responses:
+        '202':
+          description: Request accepted without confirming that mail was sent.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challenge_id]
+                properties:
+                  challenge_id: { type: string, format: uuid }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
+  /api/v1/auth/password-recovery/reset:
+    post:
+      summary: Change a resident password using a single-use email code
+      description: Codes expire after five minutes; five incorrect attempts exhaust a challenge. No token is issued.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge_id, otp, password]
+              properties:
+                challenge_id: { type: string, format: uuid }
+                otp: { type: string, pattern: '^[0-9]{6}$' }
+                password: { type: string, format: password, minLength: 8, description: Requires a letter and a digit and may not exceed 72 UTF-8 bytes. }
+      responses:
+        '204': { description: Password changed and challenge consumed. }
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { description: Too many requests. }
   /api/v1/me:

@@ -7,7 +7,8 @@ El [contrato OpenAPI](openapi.yaml) describe lo que realmente implementa Laravel
 | Validar invitación, solicitar OTP y finalizar el registro | Implementada en `/api/v1/resident-registration`; las rutas sin `/v1` siguen siendo compatibles. |
 | `GET /api/v1/me`, `GET /api/v1/villas`, `POST /api/v1/auth/logout` | Implementadas y verificables con tokens creados por las pruebas locales. |
 | `POST /api/v1/auth/login` | Implementado. Acepta correo verificado o teléfono y emite un token por dispositivo. |
-| Recuperación y revocación de todos los dispositivos | Pendientes. |
+| Recuperación por OTP | Implementada. Solo usa el correo verificado. |
+| Desactivación y revocación de todos los dispositivos | Pendientes. |
 | Edición de perfil, asociación de villas, publicaciones, reclamos, pagos, facturas, notificaciones y privacidad | Pendientes. No deducir rutas ni datos de los servicios simulados. |
 
 ## Probar el registro
@@ -25,11 +26,18 @@ Un `422` devuelve `message` y `errors`, por ejemplo `{"message":"El código de i
 
 Al registrarse, proporcionar un celular ecuatoriano en formato nacional (por ejemplo, `099 000 0001`) o un número con prefijo internacional. Enviar a `POST /api/v1/auth/login` un cuerpo como `{"identifier":"resident@example.test","password":"example123","device_name":"Teléfono de prueba"}`. Usar el valor `token` en `Authorization: Bearer <token>`. Un `401` indica credenciales incorrectas; un `403` indica que la cuenta no puede acceder como residente. Usar `POST /api/v1/auth/logout` para revocar ese token.
 
+## Recuperar la contraseña
+
+Enviar `{"email":"resident@example.test"}` a `POST /api/v1/auth/password-recovery/challenge`. El `202` trae un `challenge_id` y no confirma si el correo existe o si se envió un código. Para completar la recuperación, enviar `challenge_id`, `otp` de seis dígitos como cadena y la nueva `password` a `POST /api/v1/auth/password-recovery/reset`. El `204` no trae un token: volver al login. El código vence en cinco minutos o después de cinco intentos incorrectos. Esperar al menos un minuto antes de pedir otro.
+
+El correo de recuperación usa la cola cifrada de Laravel. En un entorno de integración, el backend necesita un trabajador de cola activo y SMTP configurado para el buzón de prueba.
+
 ## Verificación reproducible sin correo externo
 
 ```sh
 php artisan test --filter=ResidentRegistrationTest
 php artisan test --filter=ResidentMobileAccessTest
+php artisan test --filter=ResidentPasswordResetTest
 ```
 
 Las pruebas generan invitaciones, OTP y tokens sintéticos en SQLite en memoria. Las rutas protegidas esperan `Authorization: Bearer <token>`: `401` si falta, es inválido o fue revocado; `403` si la cuenta no es elegible. El logout devuelve `204` y no afecta otros dispositivos. `stage`, `block` y `number` son cadenas: conservar los ceros iniciales.
