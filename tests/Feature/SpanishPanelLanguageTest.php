@@ -38,12 +38,14 @@ class SpanishPanelLanguageTest extends TestCase
     public function test_panel_login_errors_are_linked_to_their_fields(): void
     {
         $this->withSession(['panel_login_challenge_id' => 'pending'])
-            ->withViewErrors(['email' => 'Correo inválido.', 'password' => 'Contraseña inválida.', 'code' => 'Código inválido.'])
-            ->get('/panel/login')->assertOk()
+            ->followingRedirects()->post('/panel/login/code', ['code' => 'invalid'])->assertOk()
             ->assertSee('aria-describedby="login-hint login-code-error"', false)
+            ->assertSee('id="login-code-error"', false);
+
+        $this->from('/panel/login')
+            ->followingRedirects()->post('/panel/login', ['email' => 'invalid', 'password' => ''])->assertOk()
             ->assertSee('aria-describedby="login-email-error"', false)
             ->assertSee('aria-describedby="login-password-error"', false)
-            ->assertSee('id="login-code-error"', false)
             ->assertSee('id="login-email-error"', false)
             ->assertSee('id="login-password-error"', false);
     }
