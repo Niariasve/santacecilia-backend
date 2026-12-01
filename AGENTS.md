@@ -35,6 +35,11 @@ El proyecto solicita delegación explícita cuando se cumplan los criterios ODD.
 
 Usar las asignaciones del orquestador instalado si se actualizan. Si el modelo indicado no está disponible, informar el bloqueo sin sustituirlo automáticamente. Coordinar superficies de edición disjuntas y esperar los resultados antes de continuar. Los cambios pequeños sin criterio de delegación se hacen directamente.
 
+## Commits
+
+- Cuando se autoricen commits, dividir la funcionalidad en unidades pequeñas, coherentes y verificables. Ajustar el tamaño a la funcionalidad, sin un límite fijo de líneas: cada commit debe tener un propósito y poder revisarse o revertirse por separado.
+- Mantener en el mismo commit el comportamiento, sus pruebas y la documentación que cambia. No mezclar cambios ajenos ni dividir una unidad solo por tipo de archivo. Usar Conventional Commits, sin atribución a IA.
+
 ## TDD y cierre
 
 1. Convertir cada criterio de aceptación en una prueba; observar RED por falta del comportamiento, no por un error de entorno.
