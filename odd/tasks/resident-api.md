@@ -18,8 +18,8 @@ Runner: SQLite in memory, `composer test`, Pint, OpenAPI validation. Working est
 
 - T1 · S1/S8 · inline: shared versioned routes and contract regression · locally verified, no commit.
 - T2 · S2/S3/S8 · inline: existing-schema API authorization, `/me`, `/villas`, current-device logout · locally verified; independent runtime unavailable, native review approved and acknowledged.
-- T3a · S2/S3/S8/S9 · inline: authentication schema, legacy phone backfill and rollback · locally verified; independent static verification, isolated independent runtime unavailable.
-- T3b · S2/S3/S8 · inline: sign-in and persist normalized phones at registration · local checks passed; independent verification pending.
+- T3a · S2/S3/S8/S9 · inline: authentication schema, legacy phone backfill and rollback · locally verified in `2634498`; independent static verification, isolated independent runtime unavailable.
+- T3b · S2/S3/S8 · inline: sign-in and persist normalized phones at registration · local checks and scoped independent static recheck passed; native review pending.
 - T3c · S2/S3/S8 · pending: recovery and account deactivation, including all-token revocation.
 - T4 · S3/S4/S7/S8/S9 · pending: resident profile, villa association, publications and applicable audit hooks.
 - T5 · S3/S5/S7/S8/S9 · pending: claims and their shared panel transitions.
@@ -69,3 +69,4 @@ PLEASE IMPLEMENT THIS PLAN:
 - L4: User granted native review. Security, readability and reliability found no blockers; approval acknowledged and the review authority consumed. No candidate changes required.
 - L5: «Antes que nada has commit de los cambios que hemos hecho hasta ahora. Solamente ahí continua con los cambios propuestos.» Saved T1/T2 in `3e11dab` before starting T3. Added the approved schema only; login, account-state transitions, and recovery handlers are still pending. SQLite RED confirmed missing schema; GREEN: 2 focused tests, 79 suite tests / 515 assertions, Pint passed. PostgreSQL and migration against existing data remain unverified.
 - L6: «Listo, has lo que falta y no olvides hacer uno varios commits para representar representar unidades más pequeñas y no avances gigantes. Si puedes añade eso en el AGENTS, que los commits deben ser relativamente pequeños dependiendo del tamaño de la funcionalidad esto para mantener los cambios mas atomaticos y con mejor tracking». Commit conventions documented in `38bdf7f`. Added SQLite legacy data, rollback, and duplicate checks; 4 focused tests / 8 assertions. Independent static check found no blocker; its runtime could not bootstrap vendor. PostgreSQL remains unverified.
+- L7: Login and post-registration phone persistence. Login RED: endpoint absent; GREEN: real tokens issued and accepted. Independent review found that disabled phone login returned 401; reproduced and fixed, giving active matches precedence over historical ones. Focused 2 tests / 14 assertions; suite 83 tests / 538 assertions; Pint and all 10 OpenAPI route matches passed. Recovery and account state transitions are separate follow-up units.

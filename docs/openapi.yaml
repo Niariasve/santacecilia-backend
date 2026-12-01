@@ -1,12 +1,11 @@
 openapi: 3.0.3
 info:
   title: Santa Cecilia API
-  version: 0.3.0
+  version: 0.4.0
   description: >-
     REST API for residents. Prefer /api/v1 for new clients. The unversioned
     registration aliases use the same invitation, challenge and request limits.
-    Registration does not issue a token. The sign-in and recovery endpoints are
-    not available in this version of the contract.
+    Registration does not issue a token. Password recovery is not yet available.
 paths:
   /api/resident-registration/validate:
     $ref: '#/paths/~1api~1v1~1resident-registration~1validate'
@@ -68,7 +67,7 @@ paths:
                 challenge_id: { type: string, format: uuid }
                 otp: { type: string, pattern: '^[0-9]{6}$' }
                 name: { type: string, maxLength: 255 }
-                phone: { type: string, maxLength: 64 }
+                phone: { type: string, maxLength: 64, description: Ecuadorian mobile number in national format or an international number with country prefix. }
                 password: { type: string, minLength: 8, maxLength: 72, format: password, description: Requires a letter and a digit and may not exceed 72 UTF-8 bytes. }
                 accept_terms: { type: boolean, enum: [true] }
                 accept_privacy: { type: boolean, enum: [true] }
@@ -87,6 +86,35 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { description: Too many requests. }
         '503': { description: Published legal documents are not configured. }
+  /api/v1/auth/login:
+    post:
+      summary: Sign in as a resident and issue a device token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifier, password, device_name]
+              properties:
+                identifier: { type: string, maxLength: 255, description: Verified email or normalized phone. }
+                password: { type: string, format: password, maxLength: 72 }
+                device_name: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: Device token. Store it securely and send it only in the Authorization header.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, token_type]
+                properties:
+                  token: { type: string }
+                  token_type: { type: string, enum: [Bearer] }
+        '401': { description: Invalid credentials (code invalid_credentials). }
+        '403': { description: A disabled account or an account not eligible for resident access. }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
   /api/v1/me:
     get:
       summary: Read the authenticated resident's account

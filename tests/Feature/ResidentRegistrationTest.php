@@ -91,7 +91,8 @@ class ResidentRegistrationTest extends TestCase
         $user = User::query()->where('email', 'resident@example.test')->sole();
         $this->assertTrue(Hash::check('example123', $user->password));
         $this->assertNotNull($user->email_verified_at);
-        $this->assertSame('0012345678', $user->phone);
+        $this->assertSame('099 000 0001', $user->phone);
+        $this->assertSame('+593990000001', $user->phone_normalized);
         $this->assertDatabaseHas('villa_ownerships', ['villa_id' => $villa->id, 'user_id' => $user->id, 'ended_at' => null]);
         $this->assertDatabaseHas('user_legal_acceptances', ['user_id' => $user->id, 'terms_version' => 'test-terms', 'privacy_version' => 'test-privacy']);
         $this->assertDatabaseMissing('villa_invitations', ['villa_id' => $villa->id, 'consumed_at' => null]);
@@ -170,7 +171,7 @@ class ResidentRegistrationTest extends TestCase
     {
         return [
             'code' => self::INVITE_CODE, 'challenge_id' => $challenge, 'otp' => $otp,
-            'name' => 'Example Resident', 'phone' => '0012345678', 'password' => 'example123',
+            'name' => 'Example Resident', 'phone' => '099 000 0001', 'password' => 'example123',
             'accept_terms' => true, 'accept_privacy' => true,
             'terms_version' => 'test-terms', 'privacy_version' => 'test-privacy',
         ];

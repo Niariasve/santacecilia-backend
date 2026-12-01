@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\RedeemVillaInvitation;
+use App\Services\ResidentPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -49,6 +50,11 @@ class ResidentRegistrationController extends Controller
             'terms_version' => ['required', 'string', Rule::in([$documents['terms']['version']])],
             'privacy_version' => ['required', 'string', Rule::in([$documents['privacy']['version']])],
         ]);
+
+        $input['phone_normalized'] = ResidentPhone::normalize($input['phone']);
+        if ($input['phone_normalized'] === null) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['phone' => 'Ingresa un teléfono válido.']);
+        }
 
         $this->redemption->complete($input);
 

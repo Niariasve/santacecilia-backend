@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ResidentLoginController;
 use App\Http\Controllers\ResidentMobileController;
 use App\Http\Controllers\ResidentRegistrationController;
 use App\Http\Middleware\EnsureResidentMobileAccess;
@@ -18,6 +19,7 @@ Route::prefix('resident-registration')->group($registrationRoutes);
 
 Route::prefix('v1')->group(function () use ($registrationRoutes): void {
     Route::prefix('resident-registration')->group($registrationRoutes);
+    Route::post('/auth/login', ResidentLoginController::class)->middleware('throttle:10,1,resident-login');
 
     Route::middleware(['auth:sanctum', EnsureResidentMobileAccess::class])->group(function (): void {
         Route::get('/me', [ResidentMobileController::class, 'me']);

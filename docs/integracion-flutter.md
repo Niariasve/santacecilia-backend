@@ -6,7 +6,8 @@ El [contrato OpenAPI](openapi.yaml) describe lo que realmente implementa Laravel
 | --- | --- |
 | Validar invitación, solicitar OTP y finalizar el registro | Implementada en `/api/v1/resident-registration`; las rutas sin `/v1` siguen siendo compatibles. |
 | `GET /api/v1/me`, `GET /api/v1/villas`, `POST /api/v1/auth/logout` | Implementadas y verificables con tokens creados por las pruebas locales. |
-| Login, recuperación y revocación de todos los dispositivos | Pendientes. Flutter todavía no puede obtener un token iniciando sesión en la API. |
+| `POST /api/v1/auth/login` | Implementado. Acepta correo verificado o teléfono y emite un token por dispositivo. |
+| Recuperación y revocación de todos los dispositivos | Pendientes. |
 | Edición de perfil, asociación de villas, publicaciones, reclamos, pagos, facturas, notificaciones y privacidad | Pendientes. No deducir rutas ni datos de los servicios simulados. |
 
 ## Probar el registro
@@ -19,6 +20,10 @@ El [contrato OpenAPI](openapi.yaml) describe lo que realmente implementa Laravel
 El código de invitación tiene **24 caracteres** hexadecimales en mayúsculas. No confundirlo con el OTP de **6 dígitos**, que vence en cinco minutos. Un reenvío reemplaza el desafío anterior después de un minuto; cinco intentos incorrectos agotan el desafío.
 
 Un `422` devuelve `message` y `errors`, por ejemplo `{"message":"El código de invitación no es válido o ya no está disponible.","errors":{"code":["El código de invitación no es válido o ya no está disponible."]}}`. Usar las claves de `errors`, no el texto, para asociar errores a campos. Un `429` pide esperar antes de reintentar; `503` indica que no está disponible la configuración legal o, al solicitar el desafío, que el correo no pudo confirmarse.
+
+## Iniciar y cerrar sesión
+
+Al registrarse, proporcionar un celular ecuatoriano en formato nacional (por ejemplo, `099 000 0001`) o un número con prefijo internacional. Enviar a `POST /api/v1/auth/login` un cuerpo como `{"identifier":"resident@example.test","password":"example123","device_name":"Teléfono de prueba"}`. Usar el valor `token` en `Authorization: Bearer <token>`. Un `401` indica credenciales incorrectas; un `403` indica que la cuenta no puede acceder como residente. Usar `POST /api/v1/auth/logout` para revocar ese token.
 
 ## Verificación reproducible sin correo externo
 

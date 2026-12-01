@@ -83,6 +83,7 @@ class RedeemVillaInvitation
                     'name' => $input['name'],
                     'email' => $invitation->email,
                     'phone' => $input['phone'],
+                    'phone_normalized' => $input['phone_normalized'],
                     'password' => Hash::make($input['password']),
                     'email_verified_at' => now(),
                 ])->save();
