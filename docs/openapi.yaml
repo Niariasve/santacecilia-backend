@@ -1,0 +1,114 @@
+openapi: 3.0.3
+info:
+  title: Santa Cecilia API
+  version: 0.1.0
+paths:
+  /api/resident-registration/validate:
+    post:
+      summary: Validate an invitation without consuming it
+      requestBody:
+        $ref: '#/components/requestBodies/InvitationCode'
+      responses:
+        '200':
+          description: Invitation is usable; present these legal documents before completing registration.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [terms, privacy]
+                properties:
+                  terms: { $ref: '#/components/schemas/LegalDocument' }
+                  privacy: { $ref: '#/components/schemas/LegalDocument' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
+        '503': { description: Published legal documents are not configured. }
+  /api/resident-registration/challenge:
+    post:
+      summary: Send an email OTP to the invitation's stored address
+      description: The OTP expires in five minutes. A new challenge replaces the previous one, no more than once per minute per invitation.
+      requestBody:
+        $ref: '#/components/requestBodies/InvitationCode'
+      responses:
+        '201':
+          description: Email transport accepted the OTP for sending; the invitation remains unused.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challenge_id]
+                properties:
+                  challenge_id: { type: string, format: uuid }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests or the challenge cooldown is active. }
+        '503': { description: Published legal documents are not configured or the email transport could not confirm sending. }
+  /api/resident-registration/complete:
+    post:
+      summary: Create the verified account and use the invitation exactly once
+      description: Uses the email from the invitation, not from the request. Five incorrect OTP attempts exhaust the challenge. No access token is issued by this endpoint.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, challenge_id, otp, name, phone, password, accept_terms, accept_privacy, terms_version, privacy_version]
+              properties:
+                code: { $ref: '#/components/schemas/InvitationCode' }
+                challenge_id: { type: string, format: uuid }
+                otp: { type: string, pattern: '^[0-9]{6}$' }
+                name: { type: string, maxLength: 255 }
+                phone: { type: string, maxLength: 64 }
+                password: { type: string, minLength: 8, maxLength: 72, format: password, description: Requires a letter and a digit and may not exceed 72 UTF-8 bytes. }
+                accept_terms: { type: boolean, enum: [true] }
+                accept_privacy: { type: boolean, enum: [true] }
+                terms_version: { type: string }
+                privacy_version: { type: string }
+      responses:
+        '201':
+          description: Account, ownership and legal acceptance were saved and invitation consumed atomically.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string, example: '¡Tu cuenta está lista!' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
+        '503': { description: Published legal documents are not configured. }
+components:
+  requestBodies:
+    InvitationCode:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code]
+            properties:
+              code: { $ref: '#/components/schemas/InvitationCode' }
+  responses:
+    ValidationError:
+      description: Invalid input, unusable invitation or OTP, stale legal version, or registration conflict.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [message, errors]
+            properties:
+              message: { type: string }
+              errors:
+                type: object
+                additionalProperties:
+                  type: array
+                  items: { type: string }
+  schemas:
+    InvitationCode:
+      type: string
+      pattern: '^[0-9A-F]{24}$'
+    LegalDocument:
+      type: object
+      required: [version, url]
+      properties:
+        version: { type: string }
+        url: { type: string, format: uri }

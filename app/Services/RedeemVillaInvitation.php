@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+use App\Models\Villa;
+use App\Models\VillaInvitation;
+use App\Notifications\ResidentRegistrationCode;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+
+class RedeemVillaInvitation
+{
+    private const MAX_ATTEMPTS = 5;
+
+    public function validateCode(string $code): void
+    {
+        $this->pendingInvitation($code);
+    }
+
+    public function startChallenge(string $code): string
+    {
+        [$id, $email, $otp] = DB::transaction(function () use ($code): array {
+            $invitation = $this->pendingInvitation($code, lock: true);
+            $now = now();
+            $existing = DB::table('resident_registration_challenges')->where('villa_invitation_id', $invitation->id);
+
+            if ($existing->where('created_at', '>', $now->copy()->subMinute())->exists()) {
+                abort(429, 'Espera un minuto antes de solicitar otro código.');
+            }
+
+            $id = (string) Str::uuid();
+            $otp = sprintf('%06d', random_int(0, 999999));
+            DB::table('resident_registration_challenges')->updateOrInsert(['villa_invitation_id' => $invitation->id], [
+                'id' => $id,
+                'code_hash' => $this->otpHash($id, $otp),
+                'created_at' => $now,
+                'expires_at' => $now->copy()->addMinutes(5),
+                'failed_attempts' => 0,
+            ]);
+
+            return [$id, $invitation->email, $otp];
+        }, 3);
+
+        try {
+            Notification::route('mail', $email)->notifyNow(new ResidentRegistrationCode($otp));
+        } catch (TransportExceptionInterface) {
+            abort(503, 'No se pudo confirmar el envío. Vuelve a intentarlo en un minuto.');
+        }
+
+        return $id;
+    }
+
+    public function complete(array $input): void
+    {
+        try {
+            $completed = DB::transaction(function () use ($input): bool {
+                $invitation = $this->pendingInvitation($input['code'], lock: true);
+                $challenge = DB::table('resident_registration_challenges')
+                    ->where('villa_invitation_id', $invitation->id)
+                    ->where('id', $input['challenge_id'])
+                    ->where('expires_at', '>', now())
+                    ->where('failed_attempts', '<', self::MAX_ATTEMPTS);
+                $stored = $challenge->first();
+
+                if ($stored === null) {
+                    return false;
+                }
+
+                if (! hash_equals($stored->code_hash, $this->otpHash($stored->id, $input['otp']))) {
+                    $challenge->increment('failed_attempts');
+
+                    return false;
+                }
+
+                $user = new User();
+                $user->forceFill([
+                    'name' => $input['name'],
+                    'email' => $invitation->email,
+                    'phone' => $input['phone'],
+                    'password' => Hash::make($input['password']),
+                    'email_verified_at' => now(),
+                ])->save();
+
+                $now = now();
+                DB::table('villa_ownerships')->insert(['villa_id' => $invitation->villa_id, 'user_id' => $user->id, 'started_at' => $now]);
+                DB::table('user_legal_acceptances')->insert([
+                    'user_id' => $user->id,
+                    'terms_version' => $input['terms_version'],
+                    'privacy_version' => $input['privacy_version'],
+                    'accepted_at' => $now,
+                ]);
+
+                if (VillaInvitation::query()->whereKey($invitation->id)->whereNull('consumed_at')
+                    ->where('expires_at', '>', $now)->update(['consumed_at' => $now]) !== 1) {
+                    throw $this->invalidInvitation();
+                }
+
+                if ($challenge->where('expires_at', '>', $now)->delete() !== 1) {
+                    throw $this->invalidOtp();
+                }
+
+                return true;
+            }, 3);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['registration' => 'No se pudo completar el registro. Contacta a la administración.']);
+        }
+
+        if (! $completed) {
+            throw $this->invalidOtp();
+        }
+    }
+
+    private function pendingInvitation(string $code, bool $lock = false): VillaInvitation
+    {
+        $hash = hash('sha256', $code);
+        $villaId = VillaInvitation::query()->where('code_hash', $hash)->value('villa_id');
+        $villa = $villaId === null ? null : Villa::query()->when($lock, fn ($query) => $query->lockForUpdate())->find($villaId);
+        $invitation = $villa?->pendingInvitations()->where('code_hash', $hash)->first();
+
+        if ($invitation === null || $villa->activeOwnerships()->exists()) {
+            throw $this->invalidInvitation();
+        }
+
+        return $invitation;
+    }
+
+    private function otpHash(string $id, string $otp): string
+    {
+        return hash_hmac('sha256', 'resident-registration:'.$id.':'.$otp, app('encrypter')->getKey());
+    }
+
+    private function invalidInvitation(): ValidationException
+    {
+        return ValidationException::withMessages(['code' => 'El código de invitación no es válido o ya no está disponible.']);
+    }
+
+    private function invalidOtp(): ValidationException
+    {
+        return ValidationException::withMessages(['otp' => 'El código de verificación no es válido o ha caducado.']);
+    }
+}
