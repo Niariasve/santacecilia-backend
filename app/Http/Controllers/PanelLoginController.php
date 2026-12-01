@@ -88,7 +88,7 @@ class PanelLoginController extends Controller
         Auth::guard('web')->login($user);
         $request->session()->put(ExpireIdlePanelSession::LAST_ACTIVITY, now()->timestamp);
 
-        return redirect('/');
+        return redirect()->route('panel.home');
     }
 
     private function codeHash(string $id, string $code): string

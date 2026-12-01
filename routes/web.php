@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\PanelLoginController;
+use App\Http\Controllers\PanelSessionController;
 use App\Http\Controllers\PanelVillaDetailController;
 use App\Http\Controllers\PanelVillaIndexController;
 use App\Http\Controllers\PanelVillaInvitationController;
@@ -11,6 +12,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('home');
+});
+
+Route::middleware([ExpireIdlePanelSession::class, 'auth:web'])->group(function (): void {
+    Route::get('/panel', [PanelSessionController::class, 'home'])->can('has-panel-role')->name('panel.home');
+    Route::post('/panel/logout', [PanelSessionController::class, 'logout'])->name('panel.logout');
 });
 
 Route::middleware([ExpireIdlePanelSession::class, 'auth:web'])

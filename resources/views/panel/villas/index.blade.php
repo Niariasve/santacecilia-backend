@@ -18,6 +18,7 @@
 <body>
     <main>
         <h1 id="villa-heading">Villas</h1>
+        @include('panel.partials.logout')
         @can('create', App\Models\Villa::class)
             <p><a href="{{ route('panel.villas.create') }}">Nueva villa</a></p>
         @endcan

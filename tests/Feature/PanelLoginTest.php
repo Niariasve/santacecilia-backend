@@ -26,7 +26,7 @@ class PanelLoginTest extends TestCase
         $this->assertGuest('web');
 
         $this->post('/panel/login/code', ['code' => $code])
-            ->assertRedirect('/')
+            ->assertRedirect('/panel')
             ->assertSessionHas('panel_last_activity_at', now()->timestamp);
         $this->assertAuthenticatedAs($user, 'web');
         $this->get('/_test/panel-private')->assertOk();
@@ -72,7 +72,7 @@ class PanelLoginTest extends TestCase
     public function test_a_consumed_code_cannot_be_reused_even_with_the_original_challenge_id(): void
     {
         [, $code, $challengeId] = $this->startChallenge();
-        $this->post('/panel/login/code', ['code' => $code])->assertRedirect('/');
+        $this->post('/panel/login/code', ['code' => $code])->assertRedirect('/panel');
         $this->assertAuthenticated('web');
         Auth::guard('web')->logout();
 
@@ -104,7 +104,7 @@ class PanelLoginTest extends TestCase
             $this->assertGuest('web');
         }
 
-        $this->post('/panel/login/code', ['code' => $code])->assertRedirect('/');
+        $this->post('/panel/login/code', ['code' => $code])->assertRedirect('/panel');
         $this->assertAuthenticatedAs($user, 'web');
     }
 

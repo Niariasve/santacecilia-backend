@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\EndPanelSession;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,6 +13,10 @@ class ExpireIdlePanelSession
     public const LAST_ACTIVITY = 'panel_last_activity_at';
 
     private const IDLE_SECONDS = 30 * 60;
+
+    public function __construct(private readonly EndPanelSession $sessionEnd)
+    {
+    }
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -25,9 +30,7 @@ class ExpireIdlePanelSession
         $lastActivity = $session->get(self::LAST_ACTIVITY);
 
         if (! is_int($lastActivity) || $lastActivity > $now || $now - $lastActivity >= self::IDLE_SECONDS) {
-            $guard->logoutCurrentDevice();
-            $session->invalidate();
-            $session->regenerateToken();
+            $this->sessionEnd->end($request);
 
             return $request->routeIs('login') ? $next($request) : redirect()->route('login');
         }

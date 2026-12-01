@@ -19,6 +19,7 @@
     <main>
         <a href="{{ route('panel.villas.index') }}">Volver al listado de villas</a>
         <h1>Detalle de villa</h1>
+        @include('panel.partials.logout')
         @if (session('status'))
             <p role="status">{{ session('status') }}</p>
         @endif
