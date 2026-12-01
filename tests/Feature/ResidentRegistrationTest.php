@@ -142,6 +142,21 @@ class ResidentRegistrationTest extends TestCase
         $this->assertDatabaseCount('user_legal_acceptances', 0);
     }
 
+    public function test_duplicate_resident_phone_returns_validation_and_preserves_the_invitation(): void
+    {
+        $owner = User::factory()->create();
+        DB::table('users')->where('id', $owner->id)->update(['phone_normalized' => '+593990000001']);
+        $villa = $this->invite();
+        $challenge = $this->postJson(self::BASE.'/challenge', ['code' => self::INVITE_CODE])
+            ->assertCreated()->json('challenge_id');
+        $otp = Notification::sent(new AnonymousNotifiable(), ResidentRegistrationCode::class)->sole()->code;
+
+        $this->postJson(self::V1.'/complete', $this->registrationInput($challenge, $otp))
+            ->assertUnprocessable()->assertJsonValidationErrors('registration');
+        $this->assertDatabaseHas('villa_invitations', ['villa_id' => $villa->id, 'consumed_at' => null]);
+        $this->assertDatabaseMissing('users', ['email' => 'resident@example.test']);
+    }
+
     public function test_a_challenge_cannot_cross_invitations_or_be_used_after_five_wrong_attempts(): void
     {
         $first = $this->invite();
