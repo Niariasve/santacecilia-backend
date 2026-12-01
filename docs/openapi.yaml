@@ -1,9 +1,20 @@
 openapi: 3.0.3
 info:
   title: Santa Cecilia API
-  version: 0.1.0
+  version: 0.3.0
+  description: >-
+    REST API for residents. Prefer /api/v1 for new clients. The unversioned
+    registration aliases use the same invitation, challenge and request limits.
+    Registration does not issue a token. The sign-in and recovery endpoints are
+    not available in this version of the contract.
 paths:
   /api/resident-registration/validate:
+    $ref: '#/paths/~1api~1v1~1resident-registration~1validate'
+  /api/resident-registration/challenge:
+    $ref: '#/paths/~1api~1v1~1resident-registration~1challenge'
+  /api/resident-registration/complete:
+    $ref: '#/paths/~1api~1v1~1resident-registration~1complete'
+  /api/v1/resident-registration/validate:
     post:
       summary: Validate an invitation without consuming it
       requestBody:
@@ -22,7 +33,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { description: Too many requests. }
         '503': { description: Published legal documents are not configured. }
-  /api/resident-registration/challenge:
+  /api/v1/resident-registration/challenge:
     post:
       summary: Send an email OTP to the invitation's stored address
       description: The OTP expires in five minutes. A new challenge replaces the previous one, no more than once per minute per invitation.
@@ -41,7 +52,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { description: Too many requests or the challenge cooldown is active. }
         '503': { description: Published legal documents are not configured or the email transport could not confirm sending. }
-  /api/resident-registration/complete:
+  /api/v1/resident-registration/complete:
     post:
       summary: Create the verified account and use the invitation exactly once
       description: Uses the email from the invitation, not from the request. Five incorrect OTP attempts exhaust the challenge. No access token is issued by this endpoint.
@@ -76,7 +87,59 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { description: Too many requests. }
         '503': { description: Published legal documents are not configured. }
+  /api/v1/me:
+    get:
+      summary: Read the authenticated resident's account
+      security:
+        - ResidentBearer: []
+      responses:
+        '200':
+          description: Only the authenticated resident's public account fields.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ResidentAccount' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+  /api/v1/villas:
+    get:
+      summary: List villas currently linked to the authenticated resident
+      description: The server derives access from current ownership, never from a villa or user ID supplied by the client.
+      security:
+        - ResidentBearer: []
+      responses:
+        '200':
+          description: Authorized villas, in ascending ID order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/ResidentVilla' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+  /api/v1/auth/logout:
+    post:
+      summary: Revoke the presented resident device token
+      description: Other device tokens and web sessions are not revoked.
+      security:
+        - ResidentBearer: []
+      responses:
+        '204': { description: The presented token was revoked. No response body. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
 components:
+  securitySchemes:
+    ResidentBearer:
+      type: http
+      scheme: bearer
+      description: A Sanctum personal access token with the resident-mobile ability. Web sessions do not authenticate these operations.
   requestBodies:
     InvitationCode:
       required: true
@@ -88,6 +151,10 @@ components:
             properties:
               code: { $ref: '#/components/schemas/InvitationCode' }
   responses:
+    Unauthorized:
+      description: The resident device token is missing, invalid or revoked.
+    ResidentAccessDenied:
+      description: An authenticated account is not eligible for resident access.
     ValidationError:
       description: Invalid input, unusable invitation or OTP, stale legal version, or registration conflict.
       content:
@@ -103,6 +170,22 @@ components:
                   type: array
                   items: { type: string }
   schemas:
+    ResidentAccount:
+      type: object
+      required: [id, name, email, phone]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string, nullable: true }
+    ResidentVilla:
+      type: object
+      required: [id, stage, block, number]
+      properties:
+        id: { type: integer }
+        stage: { type: string, example: '02' }
+        block: { type: string, example: '007' }
+        number: { type: string, example: '001' }
     InvitationCode:
       type: string
       pattern: '^[0-9A-F]{24}$'

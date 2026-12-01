@@ -1,13 +1,27 @@
 <?php
 
+use App\Http\Controllers\ResidentMobileController;
 use App\Http\Controllers\ResidentRegistrationController;
+use App\Http\Middleware\EnsureResidentMobileAccess;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('resident-registration')->group(function (): void {
+$registrationRoutes = static function (): void {
     Route::post('/validate', [ResidentRegistrationController::class, 'validateInvitation'])
         ->middleware('throttle:15,1,resident-registration-validate');
     Route::post('/challenge', [ResidentRegistrationController::class, 'challenge'])
         ->middleware('throttle:5,1,resident-registration-challenge');
     Route::post('/complete', [ResidentRegistrationController::class, 'complete'])
         ->middleware('throttle:12,1,resident-registration-complete');
+};
+
+Route::prefix('resident-registration')->group($registrationRoutes);
+
+Route::prefix('v1')->group(function () use ($registrationRoutes): void {
+    Route::prefix('resident-registration')->group($registrationRoutes);
+
+    Route::middleware(['auth:sanctum', EnsureResidentMobileAccess::class])->group(function (): void {
+        Route::get('/me', [ResidentMobileController::class, 'me']);
+        Route::get('/villas', [ResidentMobileController::class, 'villas']);
+        Route::post('/auth/logout', [ResidentMobileController::class, 'logout']);
+    });
 });

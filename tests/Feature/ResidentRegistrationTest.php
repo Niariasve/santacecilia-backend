@@ -10,6 +10,7 @@ use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ResidentRegistrationTest extends TestCase
@@ -19,6 +20,8 @@ class ResidentRegistrationTest extends TestCase
     private const INVITE_CODE = '0123456789ABCDEF01234567';
 
     private const BASE = '/api/resident-registration';
+
+    private const V1 = '/api/v1/resident-registration';
 
     protected function setUp(): void
     {
@@ -47,10 +50,22 @@ class ResidentRegistrationTest extends TestCase
         Notification::assertNothingSent();
     }
 
-    public function test_only_completed_registration_consumes_the_invitation_and_creates_the_link(): void
+    public static function registrationRoutes(): array
+    {
+        return [
+            'legacy' => [self::BASE, self::BASE, self::BASE],
+            'v1' => [self::V1, self::V1, self::V1],
+            'interchangeable' => [self::BASE, self::V1, self::BASE],
+        ];
+    }
+
+    #[DataProvider('registrationRoutes')]
+    public function test_only_completed_registration_consumes_the_invitation_and_creates_the_link(string $validateBase, string $challengeBase, string $completeBase): void
     {
         $villa = $this->invite();
-        $challenge = $this->postJson(self::BASE.'/challenge', ['code' => self::INVITE_CODE])
+        $this->postJson($validateBase.'/validate', ['code' => self::INVITE_CODE])
+            ->assertOk()->assertExactJson(config('resident_registration'));
+        $challenge = $this->postJson($challengeBase.'/challenge', ['code' => self::INVITE_CODE])
             ->assertCreated()->json('challenge_id');
         $notice = Notification::sent(
             new AnonymousNotifiable(),
@@ -61,17 +76,18 @@ class ResidentRegistrationTest extends TestCase
         $this->assertDatabaseHas('villa_invitations', ['villa_id' => $villa->id, 'consumed_at' => null]);
         $input = $this->registrationInput($challenge, $notice->code);
 
-        $this->postJson(self::BASE.'/complete', [...$input, 'accept_terms' => false])->assertUnprocessable();
-        $this->postJson(self::BASE.'/complete', [...$input, 'accept_privacy' => false])->assertUnprocessable();
-        $this->postJson(self::BASE.'/complete', [...$input, 'privacy_version' => 'old'])->assertUnprocessable();
-        $this->postJson(self::BASE.'/complete', [...$input, 'otp' => $notice->code === '000000' ? '000001' : '000000'])
+        $this->postJson($completeBase.'/complete', [...$input, 'accept_terms' => false])->assertUnprocessable();
+        $this->postJson($completeBase.'/complete', [...$input, 'accept_privacy' => false])->assertUnprocessable();
+        $this->postJson($completeBase.'/complete', [...$input, 'privacy_version' => 'old'])->assertUnprocessable();
+        $this->postJson($completeBase.'/complete', [...$input, 'otp' => $notice->code === '000000' ? '000001' : '000000'])
             ->assertUnprocessable()->assertJsonValidationErrors('otp');
         $this->assertDatabaseHas('villa_invitations', ['villa_id' => $villa->id, 'consumed_at' => null]);
         $this->assertDatabaseCount('villa_ownerships', 0);
         $this->assertDatabaseCount('user_legal_acceptances', 0);
         $this->assertDatabaseHas('resident_registration_challenges', ['id' => $challenge, 'failed_attempts' => 1]);
 
-        $this->postJson(self::BASE.'/complete', $input)->assertCreated()->assertJsonPath('message', '¡Tu cuenta está lista!');
+        $this->postJson($completeBase.'/complete', $input)->assertCreated()->assertExactJson(['message' => '¡Tu cuenta está lista!']);
+        $this->assertDatabaseCount('personal_access_tokens', 0);
         $user = User::query()->where('email', 'resident@example.test')->sole();
         $this->assertTrue(Hash::check('example123', $user->password));
         $this->assertNotNull($user->email_verified_at);
@@ -80,8 +96,25 @@ class ResidentRegistrationTest extends TestCase
         $this->assertDatabaseHas('user_legal_acceptances', ['user_id' => $user->id, 'terms_version' => 'test-terms', 'privacy_version' => 'test-privacy']);
         $this->assertDatabaseMissing('villa_invitations', ['villa_id' => $villa->id, 'consumed_at' => null]);
         $this->assertDatabaseMissing('resident_registration_challenges', ['id' => $challenge]);
-        $this->postJson(self::BASE.'/complete', $input)->assertUnprocessable()->assertJsonValidationErrors('code');
+        $this->postJson($completeBase.'/complete', $input)->assertUnprocessable()->assertJsonValidationErrors('code');
         $this->assertDatabaseCount('villa_ownerships', 1);
+    }
+
+    public static function registrationThrottles(): array
+    {
+        return ['validate' => ['validate', 15], 'challenge' => ['challenge', 5], 'complete' => ['complete', 12]];
+    }
+
+    #[DataProvider('registrationThrottles')]
+    public function test_legacy_and_versioned_routes_share_the_throttle(string $operation, int $limit): void
+    {
+        for ($request = 0; $request < $limit; $request++) {
+            $this->postJson(self::BASE.'/'.$operation, ['code' => 'INVALID'])->assertUnprocessable();
+        }
+
+        $this->postJson(self::V1.'/'.$operation, ['code' => 'INVALID'])->assertTooManyRequests();
+        $this->postJson(self::BASE.'/'.$operation, ['code' => 'INVALID'])->assertTooManyRequests();
+        Notification::assertNothingSent();
     }
 
     public function test_registration_is_unavailable_without_published_legal_documents(): void

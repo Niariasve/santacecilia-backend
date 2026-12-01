@@ -1,0 +1,32 @@
+# Integración local de Flutter con la API de residentes
+
+El [contrato OpenAPI](openapi.yaml) describe lo que realmente implementa Laravel. Flutter consume HTTP, no la base de datos. Las tareas de administración y contabilidad se realizan en el panel web.
+
+| Operación | Estado en este corte |
+| --- | --- |
+| Validar invitación, solicitar OTP y finalizar el registro | Implementada en `/api/v1/resident-registration`; las rutas sin `/v1` siguen siendo compatibles. |
+| `GET /api/v1/me`, `GET /api/v1/villas`, `POST /api/v1/auth/logout` | Implementadas y verificables con tokens creados por las pruebas locales. |
+| Login, recuperación y revocación de todos los dispositivos | Pendientes. Flutter todavía no puede obtener un token iniciando sesión en la API. |
+| Edición de perfil, asociación de villas, publicaciones, reclamos, pagos, facturas, notificaciones y privacidad | Pendientes. No deducir rutas ni datos de los servicios simulados. |
+
+## Probar el registro
+
+1. Seguir el [arranque local](../README.md#desarrollo-local) con una base SQLite aislada, `API_BASE_URL=http://127.0.0.1:8000` y datos sintéticos. Para un recorrido manual, configurar en el backend un buzón de pruebas y las variables `RESIDENT_TERMS_VERSION`, `RESIDENT_TERMS_URL`, `RESIDENT_PRIVACY_VERSION` y `RESIDENT_PRIVACY_URL`. Las URLs deben ser HTTPS. Usar el panel para emitir una invitación de prueba a ese buzón.
+2. Enviar `POST /api/v1/resident-registration/validate` con `Accept: application/json`, `Content-Type: application/json` y `{"code":"0123456789ABCDEF01234567"}`. Reemplazar el código ilustrativo por el emitido por el panel. El `200` trae `terms` y `privacy`, cada uno con `version` y `url`.
+3. Enviar el mismo JSON a `POST /api/v1/resident-registration/challenge`. Guardar el `challenge_id` del `201`; el correo se envía al destinatario de la invitación, nunca a un correo elegido por Flutter.
+4. Enviar a `POST /api/v1/resident-registration/complete` el código, `challenge_id`, OTP de seis dígitos como cadena, `name`, `phone`, `password`, `accept_terms: true`, `accept_privacy: true`, y `terms_version` y `privacy_version` devueltas por `validate`. El `201` confirma la cuenta con `{"message":"¡Tu cuenta está lista!"}`; no trae token.
+
+El código de invitación tiene **24 caracteres** hexadecimales en mayúsculas. No confundirlo con el OTP de **6 dígitos**, que vence en cinco minutos. Un reenvío reemplaza el desafío anterior después de un minuto; cinco intentos incorrectos agotan el desafío.
+
+Un `422` devuelve `message` y `errors`, por ejemplo `{"message":"El código de invitación no es válido o ya no está disponible.","errors":{"code":["El código de invitación no es válido o ya no está disponible."]}}`. Usar las claves de `errors`, no el texto, para asociar errores a campos. Un `429` pide esperar antes de reintentar; `503` indica que no está disponible la configuración legal o, al solicitar el desafío, que el correo no pudo confirmarse.
+
+## Verificación reproducible sin correo externo
+
+```sh
+php artisan test --filter=ResidentRegistrationTest
+php artisan test --filter=ResidentMobileAccessTest
+```
+
+Las pruebas generan invitaciones, OTP y tokens sintéticos en SQLite en memoria. Las rutas protegidas esperan `Authorization: Bearer <token>`: `401` si falta, es inválido o fue revocado; `403` si la cuenta no es elegible. El logout devuelve `204` y no afecta otros dispositivos. `stage`, `block` y `number` son cadenas: conservar los ceros iniciales.
+
+Para quien implemente Flutter con IA: usar OpenAPI como contrato, no copiar campos de los mocks y no pegar tokens, OTP ni credenciales en prompts o logs. Estas pruebas verifican el backend local, no la app integrada ni el piloto.

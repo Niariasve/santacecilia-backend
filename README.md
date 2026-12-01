@@ -1,6 +1,6 @@
 # Santa Cecilia — Backend
 
-Base Laravel para el panel web y la API REST de la fase 1. La aplicación Flutter vive en un repositorio independiente. Esta base todavía no implementa historias de usuario ni expone endpoints de negocio.
+Backend Laravel para el panel web y la API REST de residentes de la fase 1. Flutter vive en un repositorio independiente. La [guía de integración](docs/integracion-flutter.md) detalla las operaciones disponibles y las pendientes.
 
 ## Desarrollo local
 
