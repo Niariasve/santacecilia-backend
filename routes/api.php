@@ -48,6 +48,10 @@ Route::prefix('v1')->group(function () use ($registrationRoutes): void {
             ->whereNumber('publicacion')->middleware('throttle:60,1,resident-reaction');
         Route::post('/publicaciones/{publicacion}/enterado', [ResidentPublicacionController::class, 'acknowledge'])
             ->whereNumber('publicacion')->middleware('throttle:30,1,resident-acknowledgement');
+        Route::post('/publicaciones/{publicacion}/comentarios', [ResidentPublicacionController::class, 'comment'])
+            ->whereNumber('publicacion')->middleware('throttle:10,1,resident-comment');
+        Route::post('/comentarios/{comentario}/reportes', [ResidentPublicacionController::class, 'report'])
+            ->whereNumber('comentario')->middleware('throttle:10,1,resident-report');
         Route::post('/auth/logout', [ResidentMobileController::class, 'logout']);
     });
 });

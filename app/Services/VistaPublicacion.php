@@ -25,7 +25,7 @@ class VistaPublicacion
             ->groupBy('publicacion_id', 'tipo')->selectRaw('publicacion_id, tipo, count(*) as total')->get()->groupBy('publicacion_id');
         $propias = DB::table('reacciones')->whereIn('publicacion_id', $ids)->where('user_id', $residente->id)->pluck('tipo', 'publicacion_id');
         $enterados = DB::table('enterados')->whereIn('publicacion_id', $ids)->where('user_id', $residente->id)->pluck('confirmado_en', 'publicacion_id');
-        $comentarios = $this->comentariosVisibles($ids)->groupBy('publicacion_id')->selectRaw('publicacion_id, count(*) as total')->pluck('total', 'publicacion_id');
+        $comentarios = Comentario::query()->visibles()->whereIn('publicacion_id', $ids)->groupBy('publicacion_id')->selectRaw('publicacion_id, count(*) as total')->pluck('total', 'publicacion_id');
         $villas = DB::table('enterados')
             ->join('villa_ownerships', fn ($join) => $join->on('villa_ownerships.user_id', '=', 'enterados.user_id')->whereNull('villa_ownerships.ended_at'))
             ->whereIn('publicacion_id', $ids)->groupBy('publicacion_id')
@@ -60,7 +60,7 @@ class VistaPublicacion
 
     public function detalle(Publicacion $publicacion, User $residente): array
     {
-        $porPadre = $this->comentariosVisibles([$publicacion->id])->with('autor')->orderBy('creado_en')->orderBy('id')->get()
+        $porPadre = $publicacion->comentarios()->visibles()->with('autor')->orderBy('creado_en')->orderBy('id')->get()
             ->groupBy(fn (Comentario $c): int => $c->respuesta_a_id ?? 0);
         $vista = fn (Comentario $c): array => [
             'id' => $c->id,
@@ -92,13 +92,5 @@ class VistaPublicacion
         };
 
         return $apellido === null ? $partes[0] : $partes[0].' '.mb_strtoupper(mb_substr($apellido, 0, 1)).'.';
-    }
-
-    /** Hiding a comment also hides its replies. */
-    private function comentariosVisibles(array $publicaciones): \Illuminate\Database\Eloquent\Builder
-    {
-        return Comentario::query()->whereIn('publicacion_id', $publicaciones)->whereNull('oculto_en')
-            ->whereNotExists(fn ($padre) => $padre->from('comentarios as padre')
-                ->whereColumn('padre.id', 'comentarios.respuesta_a_id')->whereNotNull('padre.oculto_en'));
     }
 }

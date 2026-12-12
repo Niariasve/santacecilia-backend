@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Comentario;
 use App\Models\Publicacion;
 use App\Services\VistaPublicacion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -74,6 +76,52 @@ class ResidentPublicacionController extends Controller
         DB::table('enterados')->insertOrIgnore(['publicacion_id' => $model->id, 'user_id' => $request->user()->id, 'confirmado_en' => now()]);
 
         return $this->detail($request, $model);
+    }
+
+    public function comment(Request $request, int $publicacion): JsonResponse
+    {
+        $input = $request->validate(
+            ['texto' => ['required', 'string', 'max:1000']],
+            ['texto.max' => 'El comentario admite hasta 1000 caracteres. Acórtalo.', 'texto.*' => 'Escribe tu comentario.'],
+        );
+        $model = $this->visible($publicacion);
+        if (! $model->comentarios_activos) {
+            throw ValidationException::withMessages(['texto' => 'La administración desactivó los comentarios de esta publicación.']);
+        }
+        $model->comentarios()->create(['user_id' => $request->user()->id, 'texto' => $input['texto'], 'creado_en' => now()]);
+
+        return $this->detail($request, $model, 201);
+    }
+
+    public function report(Request $request, int $comentario): Response
+    {
+        $input = $request->validate(
+            [
+                'motivo' => ['required', 'string', Rule::in(Comentario::MOTIVOS)],
+                'detalle' => ['nullable', 'required_if:motivo,otro', 'string', 'max:255'],
+            ],
+            [
+                'motivo.*' => 'Elige por qué reportas el comentario.',
+                'detalle.required_if' => 'Cuéntanos el motivo del reporte.',
+                'detalle.*' => 'Describe el motivo en menos de 255 caracteres.',
+            ],
+        );
+        $model = Comentario::query()->visibles()->find($comentario);
+        abort_if(
+            $model === null || Publicacion::query()->visibles()->whereKey($model->publicacion_id)->doesntExist(),
+            404,
+            'Este comentario ya no está disponible. Vuelve a abrir la publicación.'
+        );
+        if ($model->user_id === $request->user()->id || $model->de_administracion) {
+            throw ValidationException::withMessages(['comentario' => 'Solo puedes reportar comentarios de otros residentes.']);
+        }
+        // A repeated report keeps the first one.
+        DB::table('reportes_comentario')->insertOrIgnore([
+            'comentario_id' => $model->id, 'user_id' => $request->user()->id, 'motivo' => $input['motivo'],
+            'detalle' => $input['motivo'] === 'otro' ? $input['detalle'] : null, 'creado_en' => now(),
+        ]);
+
+        return response()->noContent();
     }
 
     private function visible(int $id): Publicacion
