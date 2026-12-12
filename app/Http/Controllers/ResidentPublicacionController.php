@@ -6,7 +6,9 @@ use App\Models\Publicacion;
 use App\Services\VistaPublicacion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ResidentPublicacionController extends Controller
 {
@@ -36,6 +38,42 @@ class ResidentPublicacionController extends Controller
     public function show(Request $request, int $publicacion): JsonResponse
     {
         return $this->detail($request, $this->visible($publicacion));
+    }
+
+    public function react(Request $request, int $publicacion): JsonResponse
+    {
+        $input = $request->validate(
+            ['reaccion' => ['required', 'string', Rule::in(Publicacion::REACCIONES)]],
+            ['reaccion.*' => 'Elige «Me gusta» o «Útil».'],
+        );
+        $model = $this->visible($publicacion);
+        DB::table('reacciones')->upsert(
+            [['publicacion_id' => $model->id, 'user_id' => $request->user()->id, 'tipo' => $input['reaccion']]],
+            ['publicacion_id', 'user_id'],
+            ['tipo'],
+        );
+
+        return $this->detail($request, $model);
+    }
+
+    public function unreact(Request $request, int $publicacion): JsonResponse
+    {
+        $model = $this->visible($publicacion);
+        DB::table('reacciones')->where('publicacion_id', $model->id)->where('user_id', $request->user()->id)->delete();
+
+        return $this->detail($request, $model);
+    }
+
+    public function acknowledge(Request $request, int $publicacion): JsonResponse
+    {
+        $model = $this->visible($publicacion);
+        if (! $model->pide_enterado) {
+            throw ValidationException::withMessages(['enterado' => 'Esta publicación no pide confirmación.']);
+        }
+        // The first confirmation keeps its date.
+        DB::table('enterados')->insertOrIgnore(['publicacion_id' => $model->id, 'user_id' => $request->user()->id, 'confirmado_en' => now()]);
+
+        return $this->detail($request, $model);
     }
 
     private function visible(int $id): Publicacion

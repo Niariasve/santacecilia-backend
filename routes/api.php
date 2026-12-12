@@ -42,6 +42,12 @@ Route::prefix('v1')->group(function () use ($registrationRoutes): void {
             ->middleware('throttle:10,1,resident-villa-association');
         Route::get('/publicaciones', [ResidentPublicacionController::class, 'index']);
         Route::get('/publicaciones/{publicacion}', [ResidentPublicacionController::class, 'show'])->whereNumber('publicacion');
+        Route::put('/publicaciones/{publicacion}/reaccion', [ResidentPublicacionController::class, 'react'])
+            ->whereNumber('publicacion')->middleware('throttle:60,1,resident-reaction');
+        Route::delete('/publicaciones/{publicacion}/reaccion', [ResidentPublicacionController::class, 'unreact'])
+            ->whereNumber('publicacion')->middleware('throttle:60,1,resident-reaction');
+        Route::post('/publicaciones/{publicacion}/enterado', [ResidentPublicacionController::class, 'acknowledge'])
+            ->whereNumber('publicacion')->middleware('throttle:30,1,resident-acknowledgement');
         Route::post('/auth/logout', [ResidentMobileController::class, 'logout']);
     });
 });
