@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\RedeemVillaInvitation;
+use App\Services\ResidentCedula;
 use App\Services\ResidentPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -46,6 +47,13 @@ class ResidentRegistrationController extends Controller
             'challenge_id' => ['required', 'uuid'],
             'otp' => ['required', 'string', 'regex:/\A[0-9]{6}\z/'],
             'name' => ['required', 'string', 'max:255'],
+            'cedula' => ['bail', 'required', 'string',
+                function (string $attribute, string $value, \Closure $fail): void {
+                    if (! ResidentCedula::isValid($value)) {
+                        $fail('Revisa tu número de cédula.');
+                    }
+                },
+            ],
             'phone' => ['required', 'string', 'max:64'],
             'password' => ['bail', 'required', 'string', 'min:8', 'regex:/[\p{L}]/u', 'regex:/[0-9]/',
                 function (string $attribute, string $value, \Closure $fail): void {
@@ -109,7 +117,7 @@ class ResidentRegistrationController extends Controller
             'required' => 'El campo :attribute es obligatorio.',
             'string' => 'El campo :attribute debe ser texto.',
             'max' => 'El campo :attribute no puede superar :max caracteres.',
-        ], ['name' => 'nombre', 'phone' => 'teléfono', 'password' => 'contraseña']);
+        ], ['name' => 'nombre', 'cedula' => 'cédula', 'phone' => 'teléfono', 'password' => 'contraseña']);
     }
 
     private function legalDocuments(): array

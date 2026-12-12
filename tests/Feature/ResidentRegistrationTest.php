@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -99,6 +100,8 @@ class ResidentRegistrationTest extends TestCase
         $user = User::query()->where('email', 'resident@example.test')->sole();
         $this->assertTrue(Hash::check('example123', $user->password));
         $this->assertNotNull($user->email_verified_at);
+        $this->assertSame('1710034065', $user->cedula);
+        $this->assertArrayNotHasKey('cedula', $user->toArray());
         $this->assertSame('099 000 0001', $user->phone);
         $this->assertSame('+593990000001', $user->phone_normalized);
         $this->assertDatabaseHas('villa_ownerships', ['villa_id' => $villa->id, 'user_id' => $user->id, 'ended_at' => null]);
@@ -181,6 +184,41 @@ class ResidentRegistrationTest extends TestCase
         $this->assertDatabaseCount('user_legal_acceptances', 0);
     }
 
+    public static function invalidCedulas(): array
+    {
+        return [
+            'missing' => [null],
+            'short' => ['171003406'],
+            'letters' => ['17100340AB'],
+            'unknown province' => ['2510034065'],
+            'third digit' => ['1760034065'],
+            'check digit' => ['1710034064'],
+        ];
+    }
+
+    #[DataProvider('invalidCedulas')]
+    public function test_an_invalid_cedula_is_rejected_without_using_the_invitation(?string $cedula): void
+    {
+        $villa = $this->invite();
+
+        $this->postJson(self::V1.'/complete', [...$this->registrationInput((string) Str::uuid(), '000000'), 'cedula' => $cedula])
+            ->assertUnprocessable()->assertJsonValidationErrors('cedula');
+        $this->assertDatabaseHas('villa_invitations', ['villa_id' => $villa->id, 'consumed_at' => null]);
+    }
+
+    public function test_a_cedula_belongs_to_one_account(): void
+    {
+        DB::table('users')->where('id', User::factory()->create()->id)->update(['cedula' => '1710034065']);
+        $villa = $this->invite();
+        $challenge = $this->postJson(self::BASE.'/challenge', ['code' => self::INVITE_CODE])->assertCreated()->json('challenge_id');
+        $otp = Notification::sent(new AnonymousNotifiable(), ResidentRegistrationCode::class)->sole()->code;
+
+        $this->postJson(self::BASE.'/complete', $this->registrationInput($challenge, $otp))
+            ->assertUnprocessable()->assertJsonValidationErrors('registration');
+        $this->assertDatabaseHas('villa_invitations', ['villa_id' => $villa->id, 'consumed_at' => null]);
+        $this->assertDatabaseMissing('users', ['email' => 'resident@example.test']);
+    }
+
     public function test_duplicate_resident_phone_returns_validation_and_preserves_the_invitation(): void
     {
         $owner = User::factory()->create();
@@ -225,7 +263,7 @@ class ResidentRegistrationTest extends TestCase
     {
         return [
             'code' => self::INVITE_CODE, 'challenge_id' => $challenge, 'otp' => $otp,
-            'name' => 'Example Resident', 'phone' => '099 000 0001', 'password' => 'example123',
+            'name' => 'Example Resident', 'cedula' => '1710034065', 'phone' => '099 000 0001', 'password' => 'example123',
             'accept_terms' => true, 'accept_privacy' => true,
             'terms_version' => 'test-terms', 'privacy_version' => 'test-privacy',
         ];

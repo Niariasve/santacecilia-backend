@@ -16,6 +16,7 @@ Términos usados en los requerimientos, el prototipo y el código. Cuando un té
 | Categoría de publicación | Clasificación de una publicación: aviso oficial, alerta de seguridad, corte de servicio, convocatoria o general. |
 | Categoría de reclamo | Tipo de reclamo (por ejemplo, alumbrado, agua o convivencia). La configura el administrador y define el plazo de atención. |
 | Centro de notificaciones | Historial de notificaciones del usuario. Desde ahí puede marcarlas como leídas y abrir el elemento relacionado. |
+| Cédula | Número de identidad ecuatoriano de 10 dígitos con dígito verificador. El propietario lo ingresa al registrarse y no se repite entre cuentas. |
 | Código de invitación | Código único de una villa, de un solo uso y válido por 7 días. Se envía por SMS o correo, o se entrega en físico. Sirve para registrarse o para asociar otra villa a una cuenta existente. |
 | Comentario | Mensaje de un residente en una publicación con comentarios activos. Puede reportarse y la administración puede ocultarlo o responderlo. |
 | Comprobante | Imagen de la transferencia o el depósito que el residente sube al registrar un pago. Puede repetirse en pagos de varias villas del mismo propietario. |

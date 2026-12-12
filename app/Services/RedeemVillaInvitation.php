@@ -91,6 +91,7 @@ class RedeemVillaInvitation
                 $user->forceFill([
                     'name' => $input['name'],
                     'email' => $invitation->email,
+                    'cedula' => $input['cedula'],
                     'phone' => $input['phone'],
                     'phone_normalized' => $input['phone_normalized'],
                     'password' => Hash::make($input['password']),

@@ -56,6 +56,7 @@ Como **propietario**, quiero registrarme con el código de invitación que me en
 |---|---|---|---|
 | Código válido | tengo un código vigente | completo mis datos, verifico mi teléfono o correo con OTP y acepto los términos | mi cuenta queda activa de inmediato y veo «¡Tu cuenta está lista!» |
 | Código inválido | el código está vencido, ya se usó o no existe | lo ingreso | veo un mensaje de error y no puedo continuar |
+| Cédula inválida | ingreso una cédula mal formada o ya registrada en otra cuenta | intento crear la cuenta | veo un mensaje de error y no puedo continuar |
 | Términos | no acepté la política de privacidad y los términos de uso | intento crear la cuenta | no puedo continuar; al aceptarlos se guardan la fecha y la versión |
 
 ### HU-US-03 · Iniciar sesión y recuperar la contraseña

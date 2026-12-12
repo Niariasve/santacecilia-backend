@@ -11,7 +11,7 @@ Versión corregida, 25 de noviembre de 2026.
 | RF-US-02 | El administrador deberá invitar al propietario de una villa seleccionando manzana, villa y etapa y registrando su nombre, teléfono y correo. | 1 |
 | RF-US-15 | El sistema deberá generar para cada invitación un código único de la villa, válido por 7 días y de un solo uso, y enviarlo por SMS o correo, o mostrarlo para entregarlo en físico. El administrador podrá reenviar una invitación mientras esté vigente. | 1 |
 | RF-US-16 | El sistema no deberá permitir invitar a un propietario para una villa que ya tiene uno registrado. Una villa tiene un solo propietario, y un propietario puede tener varias villas. | 1 |
-| RF-US-03 | El propietario deberá registrarse con el código de invitación, sus datos personales y la verificación de su teléfono o correo mediante un código de un solo uso (OTP). | 1 |
+| RF-US-03 | El propietario deberá registrarse con el código de invitación, sus datos personales (incluida su cédula ecuatoriana) y la verificación de su teléfono o correo mediante un código de un solo uso (OTP). | 1 |
 | RF-US-19 | El propietario que ya tiene una cuenta deberá asociar otra villa a su cuenta ingresando desde su perfil el código de invitación de esa villa; el sistema no creará una cuenta nueva. | 1 |
 | RF-US-20 | El propietario con varias villas deberá elegir en la app la villa con la que trabaja; el estado de cuenta, los pagos, las facturas y la creación de reclamos corresponderán a la villa elegida. | 1 |
 | RF-US-04 | El sistema deberá exigir la aceptación de la política de privacidad y de los términos de uso antes de activar la cuenta, y registrar la fecha y la versión aceptadas. | 1 |
