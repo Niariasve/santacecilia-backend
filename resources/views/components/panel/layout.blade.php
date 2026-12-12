@@ -12,6 +12,9 @@
     <header class="flex flex-wrap items-center gap-4 bg-lateral p-3 text-white md:flex-col md:items-stretch md:p-4 print:hidden">
         <p class="px-3 text-base font-semibold">Santa Cecilia<span class="block text-xs font-normal text-slate-400">Panel administrativo</span></p>
         <nav aria-label="Menú principal" class="flex flex-1 flex-wrap gap-2 md:flex-col">
+            @can('manage-claims')
+                <a href="{{ route('panel.reclamos.index') }}" @if (request()->routeIs('panel.reclamos.*')) aria-current="page" @endif class="nav-link">Reclamos</a>
+            @endcan
             @can('viewAny', App\Models\Villa::class)
                 <a href="{{ route('panel.villas.index') }}" @if (request()->routeIs('panel.villas.*')) aria-current="page" @endif class="nav-link">Villas</a>
             @endcan

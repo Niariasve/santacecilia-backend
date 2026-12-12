@@ -11,7 +11,7 @@
 | Quién atiende · RF-TK-18 | La app muestra «Administración»; el nombre queda en la bitácora. La nota de cambio de estado es opcional. | Implementado. |
 | Horario de atención · RF-TK-03 | Tabla `configuraciones`, editable por la administración. | Implementado sin panel. |
 | Límites | Asunto 80; descripción, mensajes, motivo y respuesta 1000; hasta 3 fotos JPG o PNG de 5 MB. | Implementado. |
-| Panel · HU-TK-04/05/06/07 | Primero la API; las pantallas quedan pendientes. | Casos de uso en `GestionReclamos`, sin rutas. |
+| Panel · HU-TK-04/05/06/07 | Primero la API; las pantallas quedan pendientes. | Panel: bandeja, detalle y prioridad (HU-TK-04). Estados, respuestas y categorías pendientes. Un reclamo resuelto muestra «Cumplido» y uno rechazado «—». |
 | Notificaciones · RF-NT | Se hacen en su módulo. | Pendiente. |
 
 Pendiente: la desvinculación de villa (cuando exista) debe rechazar los reclamos abiertos; verificar migración y concurrencia en PostgreSQL; ejecutar `php artisan migrate` en local.

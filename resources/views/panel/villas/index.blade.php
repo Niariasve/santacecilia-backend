@@ -8,8 +8,8 @@
     @if ($villas->isEmpty())
         <p>No se encontraron villas.</p>
     @else
-        <div class="overflow-x-auto rounded-lg border border-borde bg-white">
-        <table aria-labelledby="villa-heading" class="w-full whitespace-nowrap text-left [&_tbody_tr:hover]:bg-slate-50 [&_td]:border-t [&_td]:border-borde [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 [&_thead]:bg-slate-50 [&_thead]:text-xs [&_thead]:text-secundaria">
+        <div class="table-wrap">
+        <table aria-labelledby="villa-heading" class="data-table">
             <thead>
                 <tr>
                     <th scope="col">Etapa</th>

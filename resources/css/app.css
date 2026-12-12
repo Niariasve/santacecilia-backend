@@ -19,7 +19,7 @@
     h1 { @apply text-xl font-semibold; }
     main a:not([class]) { @apply font-medium text-ceibo hover:underline; }
     label, legend { @apply font-medium; }
-    input:not([type='radio'], [type='hidden']) { @apply mt-1 block h-9 w-full rounded-md border border-slate-300 bg-white px-3 font-normal; }
+    input:not([type='radio'], [type='checkbox'], [type='hidden']) { @apply mt-1 block h-9 w-full rounded-md border border-slate-300 bg-white px-3 font-normal; }
     input[type='radio'] { @apply me-2 accent-ceibo; }
     :focus-visible { @apply outline-2 outline-offset-2 outline-ceibo; }
 }
@@ -30,6 +30,9 @@
     .page-header { @apply mb-5 flex flex-wrap items-center justify-between gap-3; }
     .back { @apply mb-3 inline-block text-secundaria hover:underline; }
     .nav-link { @apply rounded-md px-3 py-2 font-medium text-slate-300 hover:bg-white/5 aria-[current=page]:bg-white/10 aria-[current=page]:text-white; }
+    .field { @apply mt-1 block h-9 w-full rounded-md border border-slate-300 bg-white px-2 font-normal; }
+    .table-wrap { @apply overflow-x-auto rounded-lg border border-borde bg-white; }
+    .data-table { @apply w-full whitespace-nowrap text-left [&_tbody_tr:hover]:bg-slate-50 [&_td]:border-t [&_td]:border-borde [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 [&_thead]:bg-slate-50 [&_thead]:text-xs [&_thead]:text-secundaria; }
     .badge { @apply inline-block rounded-full px-2.5 py-0.5 text-xs font-medium; }
     .badge-gray { @apply bg-slate-100 text-slate-700; }
     .badge-amber { @apply bg-amber-100 text-amber-900; }

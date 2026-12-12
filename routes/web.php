@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\PanelLoginController;
+use App\Http\Controllers\PanelReclamoController;
 use App\Http\Controllers\PanelSessionController;
 use App\Http\Controllers\PanelVillaDetailController;
 use App\Http\Controllers\PanelVillaIndexController;
@@ -33,6 +34,15 @@ Route::middleware([ExpireIdlePanelSession::class, 'auth:web'])
             ->whereNumber('villaId')->can('inviteOwner', Villa::class)->name('invitations.store');
         Route::post('/{villaId}/invitations/resend', [PanelVillaInvitationController::class, 'resend'])
             ->whereNumber('villaId')->can('inviteOwner', Villa::class)->name('invitations.resend');
+    });
+
+Route::middleware([ExpireIdlePanelSession::class, 'auth:web', 'can:manage-claims'])
+    ->prefix('panel/reclamos')
+    ->name('panel.reclamos.')
+    ->group(function (): void {
+        Route::get('/', [PanelReclamoController::class, 'index'])->name('index');
+        Route::get('/{reclamo}', [PanelReclamoController::class, 'show'])->whereNumber('reclamo')->name('show');
+        Route::post('/{reclamo}/priority', [PanelReclamoController::class, 'priority'])->whereNumber('reclamo')->name('priority');
     });
 
 Route::middleware([ExpireIdlePanelSession::class, 'guest:web'])->group(function (): void {
