@@ -6,7 +6,7 @@ use App\Models\Comentario;
 use App\Models\ImagenPublicacion;
 use App\Models\Publicacion;
 use App\Models\User;
-use Illuminate\Auth\Access\AuthorizationException;
+use App\Services\Concerns\ExigeAdministrador;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -22,6 +22,8 @@ use Illuminate\Validation\ValidationException;
  */
 class GestionPublicaciones
 {
+    use ExigeAdministrador;
+
     public function __construct(private readonly Bitacora $bitacora)
     {
     }
@@ -29,7 +31,7 @@ class GestionPublicaciones
     /** @param array<int, UploadedFile> $imagenes */
     public function crear(User $actor, array $datos, array $imagenes = []): Publicacion
     {
-        $this->authorize($actor);
+        $this->exigirAdministrador($actor);
         $datos = $this->validated($datos, $imagenes);
         $rutas = $this->storeImages($imagenes);
 
@@ -57,7 +59,7 @@ class GestionPublicaciones
      */
     public function editar(User $actor, Publicacion $publicacion, array $datos, ?array $imagenes = null): Publicacion
     {
-        $this->authorize($actor);
+        $this->exigirAdministrador($actor);
         $datos = $this->validated($datos, $imagenes ?? [], $publicacion);
         $rutas = $this->storeImages($imagenes ?? []);
 
@@ -83,7 +85,7 @@ class GestionPublicaciones
 
     public function retirar(User $actor, Publicacion $publicacion): void
     {
-        $this->authorize($actor);
+        $this->exigirAdministrador($actor);
         DB::transaction(function () use ($actor, $publicacion): void {
             $actual = $this->lockActive($publicacion);
             $anterior = $this->snapshot($actual);
@@ -94,7 +96,7 @@ class GestionPublicaciones
 
     public function responder(User $actor, Comentario $comentario, string $texto): Comentario
     {
-        $this->authorize($actor);
+        $this->exigirAdministrador($actor);
         $texto = trim($texto);
         Validator::make(['texto' => $texto], ['texto' => ['required', 'string', 'max:1000']], [
             'texto.required' => 'Escribe la respuesta.',
@@ -122,7 +124,7 @@ class GestionPublicaciones
 
     public function ocultar(User $actor, Comentario $comentario): void
     {
-        $this->authorize($actor);
+        $this->exigirAdministrador($actor);
         DB::transaction(function () use ($actor, $comentario): void {
             $actual = Comentario::query()->lockForUpdate()->findOrFail($comentario->id);
             if ($actual->oculto_en !== null) {
@@ -136,7 +138,7 @@ class GestionPublicaciones
     /** Every current owner, with the confirmation date or null (RF-FN-10). */
     public function confirmaciones(User $actor, Publicacion $publicacion): Collection
     {
-        $this->authorize($actor);
+        $this->exigirAdministrador($actor);
 
         return DB::table('villa_ownerships')
             ->join('users', 'users.id', '=', 'villa_ownerships.user_id')
@@ -145,14 +147,6 @@ class GestionPublicaciones
             ->whereNull('villa_ownerships.ended_at')
             ->orderBy('users.name')->orderBy('villas.id')
             ->get(['users.id as user_id', 'users.name', 'villas.stage', 'villas.block', 'villas.number', 'enterados.confirmado_en']);
-    }
-
-    private function authorize(User $actor): void
-    {
-        $isAdministrator = DB::table('user_roles')->where('user_id', $actor->id)->where('role', 'administrator')->exists();
-        if (! $isAdministrator || $actor->deactivated_at !== null) {
-            throw new AuthorizationException('No tienes permiso para gestionar publicaciones.');
-        }
     }
 
     /** @param array<int, UploadedFile> $imagenes */
