@@ -7,7 +7,7 @@
 ## Alcance
 
 - Implementar solo la fase 1: panel web y API REST en Laravel. Flutter se mantiene en otro repositorio; no modificarlo ni asumir qué funcionalidades ya consume.
-- Antes de editar, revisar `git status`, preservar cambios ajenos y vincular la tarea con su HU, RF y RNF. No hacer commits, push, despliegues ni cambios de esquema o dependencias sin autorización.
+- Antes de editar, revisar `git status`, preservar cambios ajenos y vincular la tarea con su HU, RF y RNF. Los commits de bloques completados están autorizados (ver Commits). No hacer push, despliegues ni cambios de esquema o dependencias sin autorización.
 
 ## Fuentes
 
@@ -37,7 +37,8 @@ Usar las asignaciones del orquestador instalado si se actualizan. Si el modelo i
 
 ## Commits
 
-- Cuando se autoricen commits, dividir la funcionalidad en unidades pequeñas, coherentes y verificables. Ajustar el tamaño a la funcionalidad, sin un límite fijo de líneas: cada commit debe tener un propósito y poder revisarse o revertirse por separado.
+- Hacer commit al completar cada bloque lógico, con su mensaje correspondiente y después de verificarlo, sin esperar a que se pida.
+- Agrupar en cada bloque solo cambios lógicamente relacionados: dividir la funcionalidad en unidades pequeñas, coherentes y verificables. Ajustar el tamaño a la funcionalidad, sin un límite fijo de líneas: cada commit debe tener un propósito y poder revisarse o revertirse por separado.
 - Mantener en el mismo commit el comportamiento, sus pruebas y la documentación que cambia. No mezclar cambios ajenos ni dividir una unidad solo por tipo de archivo. Usar Conventional Commits, sin atribución a IA.
 
 ## TDD y cierre
