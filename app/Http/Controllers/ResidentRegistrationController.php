@@ -6,10 +6,17 @@ use App\Services\RedeemVillaInvitation;
 use App\Services\ResidentPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ResidentRegistrationController extends Controller
 {
+    // A 6-character code is guessable, so unknown codes are capped per address and overall.
+    private const UNKNOWN_CODES_PER_ADDRESS_HOURLY = 20;
+
+    private const UNKNOWN_CODES_OVERALL_DAILY = 1000;
+
     public function __construct(private readonly RedeemVillaInvitation $redemption)
     {
     }
@@ -17,7 +24,7 @@ class ResidentRegistrationController extends Controller
     public function validateInvitation(Request $request): JsonResponse
     {
         $input = $this->validated($request);
-        $this->redemption->validateCode($input['code']);
+        $this->guardingCode($request, fn () => $this->redemption->validateCode($input['code']));
 
         return $this->reply($this->legalDocuments());
     }
@@ -27,7 +34,9 @@ class ResidentRegistrationController extends Controller
         $input = $this->validated($request);
         $this->legalDocuments();
 
-        return $this->reply(['challenge_id' => $this->redemption->startChallenge($input['code'])], 201);
+        $id = $this->guardingCode($request, fn () => $this->redemption->startChallenge($input['code']));
+
+        return $this->reply(['challenge_id' => $id], 201);
     }
 
     public function complete(Request $request): JsonResponse
@@ -53,17 +62,41 @@ class ResidentRegistrationController extends Controller
 
         $input['phone_normalized'] = ResidentPhone::normalize($input['phone']);
         if ($input['phone_normalized'] === null) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['phone' => 'Ingresa un teléfono válido.']);
+            throw ValidationException::withMessages(['phone' => 'Ingresa un teléfono válido.']);
         }
 
-        $this->redemption->complete($input);
+        $this->guardingCode($request, fn () => $this->redemption->complete($input));
 
         return $this->reply(['message' => '¡Tu cuenta está lista!'], 201);
     }
 
+    private function guardingCode(Request $request, \Closure $action): mixed
+    {
+        $limits = [
+            'invitation-code:ip:'.$request->ip() => [self::UNKNOWN_CODES_PER_ADDRESS_HOURLY, 3600],
+            'invitation-code:all' => [self::UNKNOWN_CODES_OVERALL_DAILY, 86400],
+        ];
+
+        foreach ($limits as $key => [$max]) {
+            abort_if(RateLimiter::tooManyAttempts($key, $max), 429, 'Demasiados intentos. Vuelve a intentarlo más tarde.');
+        }
+
+        try {
+            return $action();
+        } catch (ValidationException $exception) {
+            if (array_key_exists('code', $exception->errors())) {
+                foreach ($limits as $key => [, $seconds]) {
+                    RateLimiter::hit($key, $seconds);
+                }
+            }
+
+            throw $exception;
+        }
+    }
+
     private function validated(Request $request, array $rules = []): array
     {
-        return $request->validate(['code' => ['required', 'string', 'regex:/\A[0-9A-F]{24}\z/'], ...$rules], [
+        return $request->validate(['code' => ['required', 'string', 'regex:/\A[A-Z0-9]{6}\z/'], ...$rules], [
             'code.*' => 'El código de invitación no es válido o ya no está disponible.',
             'otp.*' => 'El código de verificación no es válido o ha caducado.',
             'challenge_id.*' => 'La verificación por correo no es válida.',

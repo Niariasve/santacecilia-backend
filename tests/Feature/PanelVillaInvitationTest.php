@@ -31,6 +31,7 @@ class PanelVillaInvitationTest extends TestCase
         $invitation = DB::table('villa_invitations')->sole();
         $code = Crypt::decryptString($invitation->encrypted_code);
 
+        $this->assertMatchesRegularExpression('/\A[A-HJ-NP-Z2-9]{6}\z/', $code);
         $response->assertSeeText($code);
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
         $this->assertNotSame($code, $invitation->encrypted_code);

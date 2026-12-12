@@ -1,11 +1,13 @@
 openapi: 3.0.3
 info:
   title: Santa Cecilia API
-  version: 0.5.0
+  version: 0.6.0
   description: >-
     REST API for residents. Prefer /api/v1 for new clients. The unversioned
     registration aliases use the same invitation, challenge and request limits.
     Registration and password recovery do not issue tokens.
+    Unknown invitation codes are limited to 20 per address per hour and 1000
+    overall per day; once exceeded, the registration operations return 429.
 paths:
   /api/resident-registration/validate:
     $ref: '#/paths/~1api~1v1~1resident-registration~1validate'
@@ -260,7 +262,7 @@ components:
         number: { type: string, example: '001' }
     InvitationCode:
       type: string
-      pattern: '^[0-9A-F]{24}$'
+      pattern: '^[A-Z0-9]{6}$'
     LegalDocument:
       type: object
       required: [version, url]

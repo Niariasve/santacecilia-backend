@@ -10,6 +10,7 @@ use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -17,7 +18,7 @@ class ResidentRegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const INVITE_CODE = '0123456789ABCDEF01234567';
+    private const INVITE_CODE = 'SC4K2P';
 
     private const BASE = '/api/resident-registration';
 
@@ -36,7 +37,7 @@ class ResidentRegistrationTest extends TestCase
     public function test_invalid_expired_and_used_codes_are_rejected_identically(): void
     {
         $this->invite();
-        $unknown = $this->postJson(self::BASE.'/validate', ['code' => str_repeat('A', 24)])
+        $unknown = $this->postJson(self::BASE.'/validate', ['code' => 'ZZZZZZ'])
             ->assertUnprocessable()->assertJsonValidationErrors('code');
         $expected = $this->postJson(self::BASE.'/validate', ['code' => self::INVITE_CODE])
             ->assertOk()->assertJsonPath('terms.version', 'test-terms');
@@ -118,6 +119,37 @@ class ResidentRegistrationTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    public function test_an_address_is_blocked_after_twenty_unknown_codes(): void
+    {
+        $this->invite();
+
+        for ($attempt = 0; $attempt < 15; $attempt++) {
+            $this->postJson(self::BASE.'/validate', ['code' => 'ZZZZZZ'])->assertUnprocessable();
+        }
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->postJson(self::BASE.'/challenge', ['code' => 'ZZZZZZ'])->assertUnprocessable();
+        }
+
+        $this->travel(61)->seconds();
+        $this->postJson(self::V1.'/validate', ['code' => self::INVITE_CODE])->assertTooManyRequests();
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
+            ->postJson(self::V1.'/validate', ['code' => self::INVITE_CODE])->assertOk();
+    }
+
+    public function test_unknown_codes_from_many_addresses_share_a_daily_limit(): void
+    {
+        $this->invite();
+
+        for ($attempt = 0; $attempt < 1000; $attempt++) {
+            RateLimiter::hit('invitation-code:all', 86400);
+        }
+
+        $this->postJson(self::BASE.'/validate', ['code' => self::INVITE_CODE])->assertTooManyRequests();
+        $this->travel(1)->days();
+        DB::table('villa_invitations')->update(['expires_at' => now()->addDay()]);
+        $this->postJson(self::BASE.'/validate', ['code' => self::INVITE_CODE])->assertOk();
+    }
+
     public function test_registration_is_unavailable_without_published_legal_documents(): void
     {
         $villa = $this->invite();
@@ -160,7 +192,7 @@ class ResidentRegistrationTest extends TestCase
     public function test_a_challenge_cannot_cross_invitations_or_be_used_after_five_wrong_attempts(): void
     {
         $first = $this->invite();
-        $otherCode = str_repeat('B', 24);
+        $otherCode = 'MZ4V12';
         $second = $this->invite($otherCode, 'second@example.test');
         $challenge = $this->postJson(self::BASE.'/challenge', ['code' => self::INVITE_CODE])->assertCreated()->json('challenge_id');
         $otp = Notification::sent(new AnonymousNotifiable(), ResidentRegistrationCode::class)->sole()->code;

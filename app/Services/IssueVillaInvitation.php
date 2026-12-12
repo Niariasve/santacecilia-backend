@@ -10,6 +10,9 @@ use Illuminate\Validation\ValidationException;
 
 class IssueVillaInvitation
 {
+    // No 0/O or 1/I: the code is often copied by hand.
+    private const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
     /** @return array{code: string, expires_at: string} */
     public function issue(int $villaId, User $issuer, array $contact): array
     {
@@ -24,7 +27,7 @@ class IssueVillaInvitation
                 throw ValidationException::withMessages(['villa' => 'La villa ya tiene una invitación vigente.']);
             }
 
-            $code = strtoupper(bin2hex(random_bytes(12)));
+            $code = $this->unusedCode();
             $now = now();
             $expiresAt = $now->copy()->addDays(7)->toDateTimeString();
             DB::table('villa_invitations')->insert([
@@ -41,5 +44,17 @@ class IssueVillaInvitation
 
             return ['code' => $code, 'expires_at' => $expiresAt];
         }, 3);
+    }
+
+    private function unusedCode(): string
+    {
+        do {
+            $code = '';
+            for ($position = 0; $position < 6; $position++) {
+                $code .= self::CODE_ALPHABET[random_int(0, strlen(self::CODE_ALPHABET) - 1)];
+            }
+        } while (DB::table('villa_invitations')->where('code_hash', hash('sha256', $code))->exists());
+
+        return $code;
     }
 }
