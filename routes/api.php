@@ -29,6 +29,8 @@ Route::prefix('v1')->group(function () use ($registrationRoutes): void {
     Route::middleware(['auth:sanctum', EnsureResidentMobileAccess::class])->group(function (): void {
         Route::get('/me', [ResidentMobileController::class, 'me']);
         Route::get('/villas', [ResidentMobileController::class, 'villas']);
+        Route::post('/villas', [ResidentMobileController::class, 'associateVilla'])
+            ->middleware('throttle:10,1,resident-villa-association');
         Route::post('/auth/logout', [ResidentMobileController::class, 'logout']);
     });
 });

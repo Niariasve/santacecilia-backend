@@ -10,3 +10,7 @@ Cambios que se hacen en el repositorio del front para alinearlo con la API. Ver 
 | Registro | Espera una sesión al crear la cuenta. | Enviar `device_name` para recibir el `token`. |
 | Registro | Verifica el OTP antes de crear la cuenta. | Enviar `challenge_id` y `otp` en `complete`; no hay un endpoint que solo verifique el código. |
 | Requisitos | Copias sin la cédula. | Copiar los cambios de RF-US-03, HU-US-02 y el glosario. |
+| Código de cuenta existente | El simulador lo marca con un tipo propio. | Leer `existing_account` en la respuesta de validación. |
+| Asociar villa | Valida el código y luego llama a `asociarVilla`. | Enviar el código a `POST /api/v1/villas` y mostrar el mensaje de `errors.code` tal cual. |
+| Errores de código | Textos propios en la app. | Mostrar el mensaje que devuelve la API. |
+

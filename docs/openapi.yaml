@@ -1,13 +1,14 @@
 openapi: 3.0.3
 info:
   title: Santa Cecilia API
-  version: 0.10.0
+  version: 0.11.0
   description: >-
     REST API for residents. Prefer /api/v1 for new clients. The unversioned
     registration aliases use the same invitation, challenge and request limits.
     Registration issues a token only when device_name is sent; password recovery never does.
-    Unknown invitation codes are limited to 20 per address per hour and 1000
-    overall per day; once exceeded, the registration operations return 429.
+    Rejected invitation codes are limited to 20 per address per hour and 1000
+    overall per day; once exceeded, the registration and villa association operations return 429.
+    A rejected code explains in errors.code what the user should do (unknown, expired, already used).
 paths:
   /api/resident-registration/validate:
     $ref: '#/paths/~1api~1v1~1resident-registration~1validate'
@@ -22,16 +23,18 @@ paths:
         $ref: '#/components/requestBodies/InvitationCode'
       responses:
         '200':
-          description: Invitation is usable. Returns the data registered by the administration and the legal documents to present before completing registration.
+          description: Invitation is usable. When it matches the verified email or phone of an existing account, existing_account is true and only the villa is returned; the user must sign in and associate it.
           content:
             application/json:
               schema:
                 type: object
-                required: [terms, privacy, invitation]
+                required: [terms, privacy, existing_account, invitation]
                 properties:
+                  existing_account: { type: boolean }
                   invitation:
                     type: object
-                    required: [name, phone, email, villa]
+                    required: [villa]
+                    description: name, phone and email are present only when existing_account is false.
                     properties:
                       name: { type: string }
                       phone: { type: string, description: As typed by the administration; not normalized. }
@@ -51,7 +54,7 @@ paths:
   /api/v1/resident-registration/challenge:
     post:
       summary: Send an OTP to the invitation's stored email or phone
-      description: The OTP expires in five minutes. A new challenge replaces the previous one, no more than once per minute per invitation.
+      description: Rejected with errors.code when the invitation belongs to an existing account, which must associate the villa instead. The OTP expires in five minutes. A new challenge replaces the previous one, no more than once per minute per invitation.
       requestBody:
         required: true
         content:
@@ -225,6 +228,27 @@ paths:
                     items: { $ref: '#/components/schemas/ResidentVilla' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+    post:
+      summary: Associate another villa to the signed-in account with its invitation code
+      description: The invitation's email or phone must match a verified email or phone of the account. The code is consumed.
+      security:
+        - ResidentBearer: []
+      requestBody:
+        $ref: '#/components/requestBodies/InvitationCode'
+      responses:
+        '201':
+          description: The villa was linked to the account.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ResidentVilla' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
   /api/v1/auth/logout:
     post:
       summary: Revoke the presented resident device token

@@ -35,19 +35,19 @@ class ResidentRegistrationTest extends TestCase
         Notification::fake();
     }
 
-    public function test_invalid_expired_and_used_codes_are_rejected_identically(): void
+    public function test_invalid_expired_and_used_codes_say_what_to_do(): void
     {
         $this->invite();
-        $unknown = $this->postJson(self::BASE.'/validate', ['code' => 'ZZZZZZ'])
-            ->assertUnprocessable()->assertJsonValidationErrors('code');
-        $expected = $this->postJson(self::BASE.'/validate', ['code' => self::INVITE_CODE])
+        $this->postJson(self::BASE.'/validate', ['code' => 'ZZZZZZ'])
+            ->assertUnprocessable()->assertJsonPath('errors.code.0', 'Este código no es válido. Revisa que esté bien escrito o pide uno nuevo a la administración.');
+        $this->postJson(self::BASE.'/validate', ['code' => self::INVITE_CODE])
             ->assertOk()->assertJsonPath('terms.version', 'test-terms');
         DB::table('villa_invitations')->update(['expires_at' => now()]);
         $this->postJson(self::BASE.'/validate', ['code' => self::INVITE_CODE])
-            ->assertUnprocessable()->assertExactJson($unknown->json());
+            ->assertUnprocessable()->assertJsonPath('errors.code.0', 'Este código venció. Pide a la administración que te envíe uno nuevo.');
         DB::table('villa_invitations')->update(['expires_at' => now()->addDay(), 'consumed_at' => now()]);
         $this->postJson(self::BASE.'/validate', ['code' => self::INVITE_CODE])
-            ->assertUnprocessable()->assertExactJson($unknown->json());
+            ->assertUnprocessable()->assertJsonPath('errors.code.0', 'Este código ya se usó. Si no asociaste esa villa, comunícate con la administración.');
         Notification::assertNothingSent();
     }
 
@@ -67,6 +67,7 @@ class ResidentRegistrationTest extends TestCase
         $this->postJson($validateBase.'/validate', ['code' => self::INVITE_CODE])
             ->assertOk()->assertExactJson([
                 ...config('resident_registration'),
+                'existing_account' => false,
                 'invitation' => [
                     'name' => 'Example Resident',
                     'phone' => '0012345678',
@@ -172,7 +173,7 @@ class ResidentRegistrationTest extends TestCase
     public function test_a_registration_conflict_rolls_back_without_using_the_invitation(): void
     {
         $villa = $this->invite();
-        User::factory()->create(['email' => 'resident@example.test']);
+        User::factory()->create(['email' => 'resident@example.test', 'email_verified_at' => null]);
         $challenge = $this->postJson(self::BASE.'/challenge', ['code' => self::INVITE_CODE])->assertCreated()->json('challenge_id');
         $otp = Notification::sent(new AnonymousNotifiable(), ResidentRegistrationCode::class)->sole()->code;
 
