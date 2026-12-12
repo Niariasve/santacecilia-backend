@@ -41,17 +41,17 @@ Route::prefix('v1')->group(function () use ($registrationRoutes): void {
         Route::post('/villas', [ResidentMobileController::class, 'associateVilla'])
             ->middleware('throttle:10,1,resident-villa-association');
         Route::get('/publicaciones', [ResidentPublicacionController::class, 'index']);
-        Route::get('/publicaciones/{publicacion}', [ResidentPublicacionController::class, 'show'])->whereNumber('publicacion');
+        Route::get('/publicaciones/{publicacion}', [ResidentPublicacionController::class, 'show'])->where('publicacion', '[0-9]{1,18}');
         Route::put('/publicaciones/{publicacion}/reaccion', [ResidentPublicacionController::class, 'react'])
-            ->whereNumber('publicacion')->middleware('throttle:60,1,resident-reaction');
+            ->where('publicacion', '[0-9]{1,18}')->middleware('throttle:60,1,resident-reaction');
         Route::delete('/publicaciones/{publicacion}/reaccion', [ResidentPublicacionController::class, 'unreact'])
-            ->whereNumber('publicacion')->middleware('throttle:60,1,resident-reaction');
+            ->where('publicacion', '[0-9]{1,18}')->middleware('throttle:60,1,resident-reaction');
         Route::post('/publicaciones/{publicacion}/enterado', [ResidentPublicacionController::class, 'acknowledge'])
-            ->whereNumber('publicacion')->middleware('throttle:30,1,resident-acknowledgement');
+            ->where('publicacion', '[0-9]{1,18}')->middleware('throttle:30,1,resident-acknowledgement');
         Route::post('/publicaciones/{publicacion}/comentarios', [ResidentPublicacionController::class, 'comment'])
-            ->whereNumber('publicacion')->middleware('throttle:10,1,resident-comment');
+            ->where('publicacion', '[0-9]{1,18}')->middleware('throttle:10,1,resident-comment');
         Route::post('/comentarios/{comentario}/reportes', [ResidentPublicacionController::class, 'report'])
-            ->whereNumber('comentario')->middleware('throttle:10,1,resident-report');
+            ->where('comentario', '[0-9]{1,18}')->middleware('throttle:10,1,resident-report');
         Route::post('/auth/logout', [ResidentMobileController::class, 'logout']);
     });
 });

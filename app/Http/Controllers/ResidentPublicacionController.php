@@ -23,8 +23,14 @@ class ResidentPublicacionController extends Controller
     public function index(Request $request): JsonResponse
     {
         $input = $request->validate(
-            ['categoria' => ['sometimes', 'string', Rule::in(Publicacion::CATEGORIAS)]],
-            ['categoria.*' => 'Elige una de las categorías de Noticias.'],
+            [
+                'categoria' => ['sometimes', 'string', Rule::in(Publicacion::CATEGORIAS)],
+                'page' => ['sometimes', 'integer', 'min:1', 'max:100000'],
+            ],
+            [
+                'categoria.*' => 'Elige una de las categorías de Noticias.',
+                'page.*' => 'Esa página no existe. Vuelve al inicio de Noticias.',
+            ],
         );
         $page = Publicacion::query()->visibles()
             ->when($input['categoria'] ?? null, fn ($query, $categoria) => $query->where('categoria', $categoria))

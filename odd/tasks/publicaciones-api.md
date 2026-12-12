@@ -23,3 +23,4 @@ Rama `main` (sin cambiar, sin push). Entrega: commits por bloque. Pruebas: `comp
 ## Log
 - L1 (2026-12-12): "Santa Cecilia, backend Laravel (...) Objetivo: seguir completando la API comparando el front con los requisitos, y decidir juntos cada inconsistencia." Siguiente módulo: noticias/publicaciones.
 - L2: "no incluyamos el panel todavía, terminemos la API primero". "5000 en texto creo que es mucho, dejemloslo en la mitad". Esquema: "apruebo".
+- L3 (2026-12-12): verificador independiente: S4 fallaba al editar (evento a medias); corregido junto a D2-D5 (vigencia antes de publicar, ids enormes, quitar imágenes, reprogramar, bitácora de respuestas). 158 pruebas y Pint en verde. Commits: 4dec551, e071b5b, ec11452, abe07b5, 9c6ae7b, e8b5ab2. PostgreSQL sin verificar.

@@ -59,6 +59,13 @@ class PublicacionesConsultaTest extends PublicacionesTestCase
         $this->assertSame([], $data['comentarios']);
     }
 
+    public function test_oversized_numbers_are_not_server_errors(): void
+    {
+        $this->getJson('/api/v1/publicaciones/99999999999999999999')->assertNotFound();
+        $this->postJson('/api/v1/comentarios/99999999999999999999/reportes', ['motivo' => 'spam'])->assertNotFound();
+        $this->getJson('/api/v1/publicaciones?page=9223372036854775807')->assertUnprocessable();
+    }
+
     public function test_publications_require_a_resident_token(): void
     {
         $this->app['auth']->forgetGuards();

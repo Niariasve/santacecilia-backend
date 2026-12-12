@@ -67,6 +67,39 @@ class GestionPublicacionesTest extends PublicacionesTestCase
         $this->assertNull($publication->evento_lugar);
     }
 
+    public function test_an_event_cannot_be_half_cleared(): void
+    {
+        $publication = $this->publicacion(['categoria' => 'convocatoria', 'evento_en' => now()->addDay(), 'evento_lugar' => 'Casa Club']);
+
+        foreach (['evento_en', 'evento_lugar'] as $field) {
+            $this->assertInvalid($field, fn () => $this->service()->editar($this->admin, $publication, $this->data(['categoria' => 'convocatoria', $field => null])));
+        }
+    }
+
+    public function test_the_validity_cannot_end_before_publishing(): void
+    {
+        $this->assertInvalid('vigente_hasta', fn () => $this->service()->crear($this->admin, $this->data([
+            'publicar_en' => now()->addDays(5)->toIso8601String(), 'vigente_hasta' => now()->addDay()->toIso8601String(),
+        ])));
+    }
+
+    public function test_images_are_kept_unless_a_new_list_is_sent_and_an_empty_one_removes_them(): void
+    {
+        $publication = $this->service()->crear($this->admin, $this->data(), [UploadedFile::fake()->image('a.jpg')]);
+
+        $this->service()->editar($this->admin, $publication, $this->data());
+        $this->assertSame(1, $publication->imagenes()->count());
+        $this->service()->editar($this->admin, $publication, $this->data(), []);
+        $this->assertSame(0, $publication->imagenes()->count());
+    }
+
+    public function test_a_published_publication_cannot_be_rescheduled(): void
+    {
+        $publication = $this->publicacion();
+
+        $this->assertInvalid('publicar_en', fn () => $this->service()->editar($this->admin, $publication, $this->data(['publicar_en' => now()->addDay()->toIso8601String()])));
+    }
+
     public function test_a_withdrawn_publication_leaves_the_news_and_is_audited(): void
     {
         $publication = $this->publicacion();
@@ -84,6 +117,7 @@ class GestionPublicacionesTest extends PublicacionesTestCase
 
         $reply = $this->service()->responder($this->admin, $comment, 'Sí, a todas.');
         $this->assertTrue($reply->de_administracion);
+        $this->assertDatabaseHas('bitacora', ['accion' => 'comentario.respondido', 'objeto_id' => $reply->id]);
         $this->assertInvalid('texto', fn () => $this->service()->responder($this->admin, $reply, 'Otra'));
 
         $this->service()->ocultar($this->admin, $comment);

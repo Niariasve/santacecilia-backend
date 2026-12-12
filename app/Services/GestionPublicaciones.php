@@ -50,23 +50,23 @@ class GestionPublicaciones
     }
 
     /**
-     * Replaces the content. Images are replaced only when new ones are sent; the
-     * previous files are kept because the audit trail refers to them.
+     * Replaces the content. Null images keep the current ones and an empty list
+     * removes them; old files are kept because the audit trail refers to them.
      *
-     * @param array<int, UploadedFile> $imagenes
+     * @param array<int, UploadedFile>|null $imagenes
      */
-    public function editar(User $actor, Publicacion $publicacion, array $datos, array $imagenes = []): Publicacion
+    public function editar(User $actor, Publicacion $publicacion, array $datos, ?array $imagenes = null): Publicacion
     {
         $this->authorize($actor);
-        $datos = $this->validated($datos, $imagenes);
-        $rutas = $this->storeImages($imagenes);
+        $datos = $this->validated($datos, $imagenes ?? [], $publicacion);
+        $rutas = $this->storeImages($imagenes ?? []);
 
         try {
-            return DB::transaction(function () use ($actor, $publicacion, $datos, $rutas): Publicacion {
+            return DB::transaction(function () use ($actor, $publicacion, $datos, $imagenes, $rutas): Publicacion {
                 $actual = $this->lockActive($publicacion);
                 $anterior = $this->snapshot($actual);
                 $actual->update(['publicar_en' => $actual->publicar_en, ...$datos, 'editada_en' => now()]);
-                if ($rutas !== []) {
+                if ($imagenes !== null) {
                     $actual->imagenes()->delete();
                     $this->attachImages($actual, $rutas);
                 }
@@ -109,10 +109,15 @@ class GestionPublicaciones
             throw ValidationException::withMessages(['texto' => 'Solo se responden comentarios visibles de residentes.']);
         }
 
-        return $publicacion->comentarios()->create([
-            'user_id' => $actor->id, 'respuesta_a_id' => $comentario->id, 'de_administracion' => true,
-            'texto' => $texto, 'creado_en' => now(),
-        ]);
+        return DB::transaction(function () use ($actor, $publicacion, $comentario, $texto): Comentario {
+            $respuesta = $publicacion->comentarios()->create([
+                'user_id' => $actor->id, 'respuesta_a_id' => $comentario->id, 'de_administracion' => true,
+                'texto' => $texto, 'creado_en' => now(),
+            ]);
+            $this->bitacora->registrar($actor->id, 'comentario.respondido', 'comentario', $respuesta->id, nuevo: ['texto' => $texto]);
+
+            return $respuesta;
+        });
     }
 
     public function ocultar(User $actor, Comentario $comentario): void
@@ -151,8 +156,19 @@ class GestionPublicaciones
     }
 
     /** @param array<int, UploadedFile> $imagenes */
-    private function validated(array $datos, array $imagenes): array
+    private function validated(array $datos, array $imagenes, ?Publicacion $actual = null): array
     {
+        // Omitted fields keep their stored value, so the rules must see it.
+        if ($actual !== null) {
+            $datos += [
+                'vigente_hasta' => $actual->vigente_hasta?->toIso8601String(),
+                'evento_en' => $actual->evento_en?->toIso8601String(),
+                'evento_lugar' => $actual->evento_lugar,
+            ];
+            if (($datos['categoria'] ?? null) !== 'convocatoria') {
+                $datos['evento_en'] = $datos['evento_lugar'] = null;
+            }
+        }
         $datos = Validator::make([...$datos, 'imagenes' => $imagenes], [
             'categoria' => ['required', Rule::in(Publicacion::CATEGORIAS)],
             'titulo' => ['required', 'string', 'max:120'],
@@ -181,6 +197,16 @@ class GestionPublicaciones
             'imagenes.*.*' => 'Cada imagen debe ser JPG o PNG de hasta 5 MB.',
         ])->validate();
         unset($datos['imagenes']);
+
+        $publicada = $actual !== null && $actual->publicar_en->isPast();
+        $publicarEn = isset($datos['publicar_en']) ? Carbon::parse($datos['publicar_en']) : null;
+        if ($publicada && $publicarEn !== null && $publicarEn->getTimestamp() !== $actual->publicar_en->getTimestamp()) {
+            throw ValidationException::withMessages(['publicar_en' => 'Ya está publicada y no se puede reprogramar. Retírala y crea otra.']);
+        }
+        $inicio = $publicarEn ?? $actual?->publicar_en ?? now();
+        if (isset($datos['vigente_hasta']) && Carbon::parse($datos['vigente_hasta'])->lessThanOrEqualTo($inicio)) {
+            throw ValidationException::withMessages(['vigente_hasta' => 'La vigencia debe terminar después de publicarse. Elige otra fecha.']);
+        }
         if ($datos['categoria'] !== 'convocatoria') {
             $datos['evento_en'] = null;
             $datos['evento_lugar'] = null;
