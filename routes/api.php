@@ -4,6 +4,7 @@ use App\Http\Controllers\ResidentLoginController;
 use App\Http\Controllers\ResidentMobileController;
 use App\Http\Controllers\ResidentPasswordResetController;
 use App\Http\Controllers\ResidentProfileController;
+use App\Http\Controllers\ResidentPublicacionController;
 use App\Http\Controllers\ResidentRegistrationController;
 use App\Http\Middleware\EnsureResidentMobileAccess;
 use Illuminate\Support\Facades\Route;
@@ -39,6 +40,8 @@ Route::prefix('v1')->group(function () use ($registrationRoutes): void {
         Route::get('/villas', [ResidentMobileController::class, 'villas']);
         Route::post('/villas', [ResidentMobileController::class, 'associateVilla'])
             ->middleware('throttle:10,1,resident-villa-association');
+        Route::get('/publicaciones', [ResidentPublicacionController::class, 'index']);
+        Route::get('/publicaciones/{publicacion}', [ResidentPublicacionController::class, 'show'])->whereNumber('publicacion');
         Route::post('/auth/logout', [ResidentMobileController::class, 'logout']);
     });
 });
