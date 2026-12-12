@@ -21,6 +21,8 @@ class Reclamo extends Model
 
     public const RECHAZADO = 'Rechazado';
 
+    public const ESTADOS = [self::NUEVO, self::ASIGNADO, self::EN_PROGRESO, self::EN_ESPERA, self::RESUELTO, self::RECHAZADO];
+
     public const FINALES = [self::RESUELTO, self::RECHAZADO];
 
     public const PRIORIDADES = ['baja', 'media', 'alta', 'urgente'];

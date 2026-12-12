@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Concerns\ExigeAdministrador;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -22,6 +23,8 @@ use Illuminate\Validation\ValidationException;
 class GestionReclamos
 {
     use ExigeAdministrador;
+
+    private const ZONA = 'America/Guayaquil';
 
     public function __construct(private readonly Bitacora $bitacora)
     {
@@ -136,13 +139,31 @@ class GestionReclamos
     {
         $this->exigirAdministrador($actor);
 
+        $filtros = Validator::make($filtros, [
+            'estado' => ['nullable', Rule::in(Reclamo::ESTADOS)],
+            'categoria_id' => ['nullable', 'integer'],
+            'prioridad' => ['nullable', Rule::in(Reclamo::PRIORIDADES)],
+            'desde' => ['nullable', 'date_format:Y-m-d'],
+            'hasta' => ['nullable', 'date_format:Y-m-d'],
+            'vencidos' => ['nullable', Rule::in([true, false, 1, 0, '1', '0', 'true', 'false'])],
+        ], [
+            'estado.*' => 'Elige un estado de la lista.',
+            'categoria_id.*' => 'Elige una categoría de la lista.',
+            'prioridad.*' => 'Elige prioridad baja, media, alta o urgente.',
+            'desde.*' => 'Escribe la fecha inicial como año-mes-día.',
+            'hasta.*' => 'Escribe la fecha final como año-mes-día.',
+            'vencidos.*' => 'Elige si quieres ver solo los vencidos.',
+        ])->validate();
+        // Days are read in the neighbourhood's time and compared with stored UTC.
+        $dia = fn (string $fecha): Carbon => Carbon::createFromFormat('Y-m-d', $fecha, self::ZONA);
+
         return Reclamo::query()
             ->when($filtros['estado'] ?? null, fn ($query, $estado) => $query->where('estado', $estado))
             ->when($filtros['categoria_id'] ?? null, fn ($query, $id) => $query->where('categoria_id', $id))
             ->when($filtros['prioridad'] ?? null, fn ($query, $prioridad) => $query->where('prioridad', $prioridad))
-            ->when($filtros['desde'] ?? null, fn ($query, $desde) => $query->whereDate('creado_en', '>=', $desde))
-            ->when($filtros['hasta'] ?? null, fn ($query, $hasta) => $query->whereDate('creado_en', '<=', $hasta))
-            ->when($filtros['vencidos'] ?? false, fn ($query) => $query->whereNotIn('estado', Reclamo::FINALES)
+            ->when($filtros['desde'] ?? null, fn ($query, $desde) => $query->where('creado_en', '>=', $dia($desde)->startOfDay()->utc()))
+            ->when($filtros['hasta'] ?? null, fn ($query, $hasta) => $query->where('creado_en', '<=', $dia($hasta)->endOfDay()->utc()))
+            ->when(filter_var($filtros['vencidos'] ?? false, FILTER_VALIDATE_BOOLEAN), fn ($query) => $query->whereNotIn('estado', Reclamo::FINALES)
                 ->whereNull('pausado_en')->where('vence_en', '<', now()))
             ->orderByDesc('creado_en')->orderByDesc('id')->get();
     }
@@ -210,14 +231,25 @@ class GestionReclamos
 
     private function validarCategoria(array $datos, ?CategoriaReclamo $actual = null): array
     {
+        // Partial changes keep the stored values, so the rules must see them.
+        if ($actual !== null) {
+            $datos += ['nombre' => $actual->nombre, 'plazo_horas' => $actual->plazo_horas];
+        }
+
         return Validator::make($datos, [
-            'nombre' => ['required', 'string', 'max:60', Rule::unique('categorias_reclamo', 'nombre')->ignore($actual?->id)],
+            'nombre' => ['required', 'string', 'max:60', function (string $attribute, mixed $value, \Closure $fail) use ($actual): void {
+                $repetido = CategoriaReclamo::query()->get(['id', 'nombre'])->contains(
+                    fn (CategoriaReclamo $c): bool => $c->id !== $actual?->id && mb_strtolower($c->nombre) === mb_strtolower((string) $value),
+                );
+                if ($repetido) {
+                    $fail('Ya existe una categoría con ese nombre. Usa otro.');
+                }
+            }],
             'descripcion' => ['sometimes', 'nullable', 'string', 'max:160'],
             'clave' => ['sometimes', 'nullable', 'string', 'max:40'],
             'plazo_horas' => ['required', 'integer', 'between:1,8760'],
             'activa' => ['sometimes', 'boolean'],
         ], [
-            'nombre.unique' => 'Ya existe una categoría con ese nombre. Usa otro.',
             'nombre.*' => 'Escribe un nombre de hasta 60 caracteres.',
             'descripcion.*' => 'La descripción admite hasta 160 caracteres.',
             'clave.*' => 'La clave del icono admite hasta 40 caracteres.',

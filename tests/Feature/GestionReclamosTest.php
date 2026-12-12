@@ -108,6 +108,29 @@ class GestionReclamosTest extends ReclamosTestCase
         $this->assertSame([$overdue->id, $recent->id, $paused->id], $ids(['desde' => now()->subWeek()->toDateString(), 'categoria_id' => $this->agua]));
     }
 
+    public function test_the_inbox_reads_query_string_values_and_local_days(): void
+    {
+        $this->reclamo(['vence_en' => now()->subHour()]);
+        $this->reclamo();
+        $lateEvening = $this->reclamo(['creado_en' => '2026-01-02 03:00:00']);
+
+        $this->assertCount(3, $this->service()->bandeja($this->admin, ['vencidos' => 'false']));
+        $this->assertSame([$lateEvening->id], $this->service()->bandeja($this->admin, ['desde' => '2026-01-01', 'hasta' => '2026-01-01'])->pluck('id')->all());
+        $this->assertInvalid('desde', fn () => $this->service()->bandeja($this->admin, ['desde' => 'ayer mismo no']));
+        $this->assertInvalid('estado', fn () => $this->service()->bandeja($this->admin, ['estado' => 'Cerrado']));
+    }
+
+    public function test_a_category_can_be_changed_partially_and_names_do_not_repeat_by_case(): void
+    {
+        $agua = CategoriaReclamo::query()->findOrFail($this->agua);
+
+        $this->service()->actualizarCategoria($this->admin, $agua, ['activa' => false]);
+        $this->service()->actualizarCategoria($this->admin, $agua, ['plazo_horas' => 12]);
+
+        $this->assertSame(['Agua', 12, false], [$agua->refresh()->nombre, $agua->plazo_horas, $agua->activa]);
+        $this->assertInvalid('nombre', fn () => $this->service()->crearCategoria($this->admin, ['nombre' => 'AGUA', 'plazo_horas' => 1]));
+    }
+
     public function test_categories_are_managed_without_touching_existing_claims(): void
     {
         $claim = $this->reclamo();

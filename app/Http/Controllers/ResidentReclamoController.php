@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CategoriaReclamo;
 use App\Models\Reclamo;
 use App\Policies\ResidentAccess;
+use App\Services\Bitacora;
 use App\Services\CrearReclamo;
 use App\Services\VistaReclamo;
 use Illuminate\Http\JsonResponse;
@@ -19,8 +20,11 @@ class ResidentReclamoController extends Controller
 
     private const FINISHED = 'Este reclamo ya terminó. Si el problema sigue, crea un reclamo nuevo.';
 
-    public function __construct(private readonly VistaReclamo $vista, private readonly ResidentAccess $access)
-    {
+    public function __construct(
+        private readonly VistaReclamo $vista,
+        private readonly ResidentAccess $access,
+        private readonly Bitacora $bitacora,
+    ) {
     }
 
     public function options(): JsonResponse
@@ -108,9 +112,11 @@ class ResidentReclamoController extends Controller
             if ($model->esFinal()) {
                 throw ValidationException::withMessages(['texto' => self::FINISHED]);
             }
-            DB::table('mensajes_reclamo')->insert([
+            $mensaje = DB::table('mensajes_reclamo')->insertGetId([
                 'reclamo_id' => $model->id, 'user_id' => $request->user()->id, 'texto' => $input['texto'], 'creado_en' => now(),
             ]);
+            // The message itself is immutable; the trail only points to it.
+            $this->bitacora->registrar($request->user()->id, 'reclamo.mensaje', 'reclamo', $model->id, nuevo: ['mensaje_id' => $mensaje]);
 
             return $model;
         });
@@ -128,12 +134,15 @@ class ResidentReclamoController extends Controller
             ['estrellas.*' => 'Elige de 1 a 5 estrellas.', 'comentario.*' => 'El comentario admite hasta 500 caracteres. Acórtalo.'],
         );
         $model = $this->own($request, $reclamo);
-        // Conditional update: two simultaneous ratings keep only the first.
-        $rated = Reclamo::query()->whereKey($model->id)->where('estado', Reclamo::RESUELTO)->whereNull('calificacion')
-            ->update(['calificacion' => $input['estrellas'], 'comentario_calificacion' => $input['comentario'] ?? null]);
-        if ($rated === 0) {
-            throw ValidationException::withMessages(['estrellas' => 'Solo puedes calificar una vez un reclamo resuelto.']);
-        }
+        DB::transaction(function () use ($request, $model, $input): void {
+            // Conditional update: two simultaneous ratings keep only the first.
+            $rated = Reclamo::query()->whereKey($model->id)->where('estado', Reclamo::RESUELTO)->whereNull('calificacion')
+                ->update(['calificacion' => $input['estrellas'], 'comentario_calificacion' => $input['comentario'] ?? null]);
+            if ($rated === 0) {
+                throw ValidationException::withMessages(['estrellas' => 'Solo puedes calificar una vez un reclamo resuelto.']);
+            }
+            $this->bitacora->registrar($request->user()->id, 'reclamo.calificado', 'reclamo', $model->id, nuevo: ['calificacion' => (int) $input['estrellas']]);
+        });
 
         return $this->detail($model->refresh());
     }

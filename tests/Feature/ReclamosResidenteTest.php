@@ -125,6 +125,7 @@ class ReclamosResidenteTest extends ReclamosTestCase
         $this->postJson($url, ['texto' => 'Otra'])->assertUnprocessable()
             ->assertJsonPath('errors.texto.0', 'Este reclamo ya terminó. Si el problema sigue, crea un reclamo nuevo.');
         $this->assertDatabaseCount('mensajes_reclamo', 1);
+        $this->assertDatabaseHas('bitacora', ['accion' => 'reclamo.mensaje', 'objeto_id' => $claim->id, 'actor_id' => $this->resident->id]);
     }
 
     public function test_only_a_resolved_claim_is_rated_once_and_the_note_stays_private(): void
@@ -140,6 +141,7 @@ class ReclamosResidenteTest extends ReclamosTestCase
             ->assertJsonPath('data.calificacion', 2)->assertJsonPath('data.vence_en', null)->assertDontSee('Tardaron');
         $this->postJson($url, ['estrellas' => 5])->assertUnprocessable();
         $this->assertDatabaseHas('reclamos', ['id' => $claim->id, 'calificacion' => 2, 'comentario_calificacion' => 'Tardaron mucho']);
+        $this->assertSame(1, DB::table('bitacora')->where('accion', 'reclamo.calificado')->where('objeto_id', $claim->id)->count());
     }
 
     private function data(array $overrides = []): array

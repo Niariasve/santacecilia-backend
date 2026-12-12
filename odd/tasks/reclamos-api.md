@@ -22,3 +22,4 @@ Rama `main`, sin push. Commits por bloque. Pruebas: `composer test`, `php vendor
 ## Log
 - L1 (2026-12-12): "Sí, reclamos". Comparar front y requisitos, decidir cada inconsistencia.
 - L2: categorías: "Sigamos a lo que dice el requerimiento en este caso, y en base insertamos esas nosotros. Luego el administrador que las modifique, elimine"; descripción e icono: "guardemoslos". Esquema: "apruebo".
+- L3 (2026-12-12): verificador: faltaba bitácora al calificar y escribir (S7); corregido junto a filtros de bandeja, días en hora local, cambios parciales y nombres repetidos por mayúsculas. 179 pruebas y Pint en verde. Cambiar la prioridad de un reclamo final sigue permitido. PostgreSQL sin verificar.
