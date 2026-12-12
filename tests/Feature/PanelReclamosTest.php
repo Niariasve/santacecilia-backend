@@ -61,6 +61,19 @@ class PanelReclamosTest extends ReclamosTestCase
         $this->get('/panel/reclamos')->assertSee('>Urgente</span>', false);
     }
 
+    public function test_a_missing_or_malformed_priority_is_rejected_and_keeps_the_current_one(): void
+    {
+        $reclamo = $this->reclamo(['prioridad' => 'alta']);
+        $url = "/panel/reclamos/{$reclamo->id}/priority";
+
+        foreach ([[], ['prioridad' => ''], ['prioridad' => ['a']]] as $payload) {
+            $this->post($url, $payload)->assertRedirect()->assertSessionHasErrors('prioridad');
+        }
+
+        $this->assertSame('alta', $reclamo->fresh()->prioridad);
+        $this->assertDatabaseMissing('bitacora', ['accion' => 'reclamo.priorizado']);
+    }
+
     public function test_accountants_cannot_reach_claims(): void
     {
         $reclamo = $this->reclamo();

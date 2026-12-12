@@ -102,7 +102,7 @@ class GestionReclamos
     public function priorizar(User $actor, Reclamo $reclamo, string $prioridad): void
     {
         $this->exigirAdministrador($actor);
-        Validator::make(['prioridad' => $prioridad], ['prioridad' => [Rule::in(Reclamo::PRIORIDADES)]], [
+        Validator::make(['prioridad' => $prioridad], ['prioridad' => ['required', Rule::in(Reclamo::PRIORIDADES)]], [
             'prioridad.*' => 'Elige prioridad baja, media, alta o urgente.',
         ])->validate();
 

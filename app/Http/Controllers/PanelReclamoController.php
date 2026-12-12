@@ -52,7 +52,8 @@ class PanelReclamoController extends Controller
 
     public function priority(Request $request, Reclamo $reclamo): RedirectResponse
     {
-        $this->claims->priorizar($request->user(), $reclamo, $request->string('prioridad')->toString());
+        $priority = $request->input('prioridad');
+        $this->claims->priorizar($request->user(), $reclamo, is_string($priority) ? $priority : '');
 
         return redirect()->route('panel.reclamos.show', $reclamo)->with('status', 'Prioridad guardada.');
     }
