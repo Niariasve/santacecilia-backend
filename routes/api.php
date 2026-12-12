@@ -5,6 +5,7 @@ use App\Http\Controllers\ResidentMobileController;
 use App\Http\Controllers\ResidentPasswordResetController;
 use App\Http\Controllers\ResidentProfileController;
 use App\Http\Controllers\ResidentPublicacionController;
+use App\Http\Controllers\ResidentReclamoController;
 use App\Http\Controllers\ResidentRegistrationController;
 use App\Http\Middleware\EnsureResidentMobileAccess;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +53,14 @@ Route::prefix('v1')->group(function () use ($registrationRoutes): void {
             ->where('publicacion', '[0-9]{1,18}')->middleware('throttle:10,1,resident-comment');
         Route::post('/comentarios/{comentario}/reportes', [ResidentPublicacionController::class, 'report'])
             ->where('comentario', '[0-9]{1,18}')->middleware('throttle:10,1,resident-report');
+        Route::get('/categorias-reclamo', [ResidentReclamoController::class, 'options']);
+        Route::get('/reclamos', [ResidentReclamoController::class, 'index']);
+        Route::post('/reclamos', [ResidentReclamoController::class, 'store'])->middleware('throttle:10,1,resident-claim');
+        Route::get('/reclamos/{reclamo}', [ResidentReclamoController::class, 'show'])->where('reclamo', '[0-9]{1,18}');
+        Route::post('/reclamos/{reclamo}/mensajes', [ResidentReclamoController::class, 'message'])
+            ->where('reclamo', '[0-9]{1,18}')->middleware('throttle:10,1,resident-claim-message');
+        Route::post('/reclamos/{reclamo}/calificacion', [ResidentReclamoController::class, 'rate'])
+            ->where('reclamo', '[0-9]{1,18}')->middleware('throttle:10,1,resident-claim-rating');
         Route::post('/auth/logout', [ResidentMobileController::class, 'logout']);
     });
 });
