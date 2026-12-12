@@ -7,6 +7,7 @@ use App\Models\Factura;
 use App\Models\Pago;
 use App\Models\User;
 use App\Services\Concerns\ExigeAdministrador;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -30,10 +31,21 @@ class GestionFacturas
     /** Charges of a month (Y-m) still without invoice. */
     public function sinFactura(User $actor, string $mes): Collection
     {
+        return $this->delMes($actor, $mes)->doesntHave('factura')->get();
+    }
+
+    /** Charges of a month with their invoice, to find one to replace (RF-AL-27). */
+    public function conFactura(User $actor, string $mes): Collection
+    {
+        return $this->delMes($actor, $mes)->has('factura')->with('factura')->get();
+    }
+
+    private function delMes(User $actor, string $mes): Builder
+    {
         $this->exigirRol($actor, 'accountant');
         Validator::make(['mes' => $mes], ['mes' => ['date_format:Y-m']], ['mes.*' => 'Elige un mes.'])->validate();
 
-        return Cargo::query()->doesntHave('factura')->whereDate('periodo', "{$mes}-01")->orderBy('villa_id')->orderBy('id')->get();
+        return Cargo::query()->whereDate('periodo', "{$mes}-01")->orderBy('villa_id')->orderBy('id');
     }
 
     /**
@@ -110,7 +122,9 @@ class GestionFacturas
         $tributaria = $documento->infoTributaria;
         $serie = [(string) $tributaria?->estab, (string) $tributaria?->ptoEmi, (string) $tributaria?->secuencial];
         $emision = (string) $documento->infoFactura?->fechaEmision;
-        if (in_array('', $serie, true) || ! preg_match('#\A\d{2}/\d{2}/\d{4}\z#', $emision)) {
+        $fecha = preg_match('#\A(\d{2})/(\d{2})/(\d{4})\z#', $emision, $partes) === 1
+            && checkdate((int) $partes[2], (int) $partes[1], (int) $partes[3]);
+        if (in_array('', $serie, true) || ! $fecha) {
             throw ValidationException::withMessages(['xml' => self::XML_ERROR]);
         }
 
@@ -123,7 +137,8 @@ class GestionFacturas
         $xml = stripos($contenido, '<!DOCTYPE') === false ? simplexml_load_string($contenido, options: LIBXML_NONET) : false;
         libxml_clear_errors();
         libxml_use_internal_errors($previo);
-        if ($xml === false) {
+        // The text search misses other encodings, so ask the parsed document too.
+        if ($xml === false || dom_import_simplexml($xml)->ownerDocument->doctype !== null) {
             throw ValidationException::withMessages(['xml' => self::XML_ERROR]);
         }
 

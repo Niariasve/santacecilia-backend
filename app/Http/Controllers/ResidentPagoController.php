@@ -51,6 +51,7 @@ class ResidentPagoController extends Controller
             [
                 'villa_id.*' => self::UNKNOWN_VILLA,
                 'tipo.*' => 'Elige transferencia o depósito.',
+                'cargos.max' => 'Marca hasta 60 cargos por pago.',
                 'cargos.*' => 'Marca al menos un cargo.',
                 'comprobante.required' => 'Sube la foto del comprobante.',
                 'comprobante.*' => 'El comprobante debe ser una foto JPG o PNG de hasta 5 MB.',

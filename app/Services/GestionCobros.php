@@ -232,7 +232,7 @@ class GestionCobros
         DB::transaction(function () use ($actor, $pago, $estado, $motivo, $aplicar): void {
             $actual = Pago::query()->lockForUpdate()->findOrFail($pago->id);
             if ($actual->estado !== Pago::EN_REVISION) {
-                throw ValidationException::withMessages(['pago' => 'Este pago ya fue revisado.']);
+                throw ValidationException::withMessages(['pago' => 'Este pago ya fue revisado. Actualiza la lista de pendientes.']);
             }
             $actual->update(['estado' => $estado, 'motivo' => $motivo, 'decidido_en' => now(), 'decidido_por' => $actor->id]);
             $actual->cargos()->get()->each($aplicar);

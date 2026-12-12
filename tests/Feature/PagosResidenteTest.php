@@ -80,6 +80,7 @@ class PagosResidenteTest extends PagosTestCase
             $this->pay($ids)->assertUnprocessable()->assertJsonValidationErrors('cargos');
         }
         $this->pay([])->assertUnprocessable();
+        $this->pay(range(1, 61))->assertJsonPath('errors.cargos.0', 'Marca hasta 60 cargos por pago.');
         $this->pay([$newer->id], ['comprobante' => null])->assertUnprocessable()->assertJsonPath('errors.comprobante.0', 'Sube la foto del comprobante.');
         $this->pay([$newer->id], ['tipo' => 'efectivo'])->assertUnprocessable();
         $this->assertDatabaseCount('pagos', 0);

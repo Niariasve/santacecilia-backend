@@ -36,6 +36,7 @@ class FacturasTest extends PagosTestCase
             ->assertJsonPath('data.xml_url', fn (?string $url) => $url !== null);
         $this->getJson("/api/v1/villas/{$this->villa->id}/estado-cuenta")->assertJsonPath('data.cargos.0.factura.tiene_xml', true);
         $this->assertTrue($this->service()->sinFactura($this->accountant, '2026-11')->isEmpty());
+        $this->assertSame([$charge->id], $this->service()->conFactura($this->accountant, '2026-11')->pluck('id')->all());
     }
 
     public function test_replacing_keeps_a_single_invoice_and_audits_the_previous_one(): void
@@ -64,6 +65,16 @@ class FacturasTest extends PagosTestCase
             fecha: '2026-11-05',
         ));
         foreach (['<factura/>', 'no es xml', '<!DOCTYPE factura [<!ENTITY a "b">]><factura/>'] as $content) {
+            $this->assertInvalid('xml', fn () => $this->service()->cargar(
+                $this->accountant,
+                $charge,
+                $this->pdf(),
+                UploadedFile::fake()->createWithContent('f.xml', $content),
+            ));
+        }
+        $utf16 = "\xFF\xFE".mb_convert_encoding('<!DOCTYPE factura [<!ENTITY a "123">]><factura/>', 'UTF-16LE', 'UTF-8');
+        $impossible = str_replace('06/11/2026', '31/02/2026', $this->xml()->get());
+        foreach ([$utf16, $impossible] as $content) {
             $this->assertInvalid('xml', fn () => $this->service()->cargar(
                 $this->accountant,
                 $charge,
