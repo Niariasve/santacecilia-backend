@@ -89,10 +89,10 @@ class RedeemVillaInvitation
         return $id;
     }
 
-    public function complete(array $input): void
+    public function complete(array $input): User
     {
         try {
-            $completed = DB::transaction(function () use ($input): bool {
+            $resident = DB::transaction(function () use ($input): ?User {
                 $invitation = $this->pendingInvitation($input['code'], lock: true);
                 $challenge = DB::table('resident_registration_challenges')
                     ->where('villa_invitation_id', $invitation->id)
@@ -102,13 +102,13 @@ class RedeemVillaInvitation
                 $stored = $challenge->first();
 
                 if ($stored === null) {
-                    return false;
+                    return null;
                 }
 
                 if (! hash_equals($stored->code_hash, $this->otpHash($stored->id, $input['otp']))) {
                     $challenge->increment('failed_attempts');
 
-                    return false;
+                    return null;
                 }
 
                 $bySms = $stored->channel === 'sms';
@@ -146,15 +146,17 @@ class RedeemVillaInvitation
                     throw $this->invalidOtp();
                 }
 
-                return true;
+                return $user;
             }, 3);
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['registration' => 'No se pudo completar el registro. Contacta a la administración.']);
         }
 
-        if (! $completed) {
+        if ($resident === null) {
             throw $this->invalidOtp();
         }
+
+        return $resident;
     }
 
     private function pendingInvitation(string $code, bool $lock = false): VillaInvitation

@@ -1,11 +1,11 @@
 openapi: 3.0.3
 info:
   title: Santa Cecilia API
-  version: 0.9.0
+  version: 0.10.0
   description: >-
     REST API for residents. Prefer /api/v1 for new clients. The unversioned
     registration aliases use the same invitation, challenge and request limits.
-    Registration and password recovery do not issue tokens.
+    Registration issues a token only when device_name is sent; password recovery never does.
     Unknown invitation codes are limited to 20 per address per hour and 1000
     overall per day; once exceeded, the registration operations return 429.
 paths:
@@ -78,7 +78,7 @@ paths:
   /api/v1/resident-registration/complete:
     post:
       summary: Create the verified account and use the invitation exactly once
-      description: Uses the email from the invitation, not from the request. Only the channel that received the OTP is marked verified. Five incorrect OTP attempts exhaust the challenge. No access token is issued by this endpoint.
+      description: Uses the email from the invitation, not from the request. Only the channel that received the OTP is marked verified. Five incorrect OTP attempts exhaust the challenge. Send device_name to receive a device token and skip the login.
       requestBody:
         required: true
         content:
@@ -94,6 +94,7 @@ paths:
                 cedula: { type: string, pattern: '^[0-9]{10}$', description: Ecuadorian national ID with a valid check digit. Unique across accounts. }
                 phone: { type: string, maxLength: 64, description: Ecuadorian mobile number in national format or an international number with country prefix. }
                 password: { type: string, minLength: 8, maxLength: 72, format: password, description: Requires a letter and a digit and may not exceed 72 UTF-8 bytes. }
+                device_name: { type: string, maxLength: 100, description: Optional. When present the response includes a token. }
                 accept_terms: { type: boolean, enum: [true] }
                 accept_privacy: { type: boolean, enum: [true] }
                 terms_version: { type: string }
@@ -108,6 +109,8 @@ paths:
                 required: [message]
                 properties:
                   message: { type: string, example: '¡Tu cuenta está lista!' }
+                  token: { type: string, description: Only when device_name was sent. }
+                  token_type: { type: string, enum: [Bearer] }
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { description: Too many requests. }
         '503': { description: Published legal documents are not configured. }

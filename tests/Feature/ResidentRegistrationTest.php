@@ -219,6 +219,21 @@ class ResidentRegistrationTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'resident@example.test']);
     }
 
+    public function test_registration_with_a_device_name_returns_a_signed_in_session(): void
+    {
+        $this->invite();
+        $challenge = $this->postJson(self::BASE.'/challenge', ['code' => self::INVITE_CODE])->assertCreated()->json('challenge_id');
+        $otp = Notification::sent(new AnonymousNotifiable(), ResidentRegistrationCode::class)->sole()->code;
+
+        $response = $this->postJson(self::V1.'/complete', [...$this->registrationInput($challenge, $otp), 'device_name' => 'Test phone'])
+            ->assertCreated()->assertJsonPath('token_type', 'Bearer');
+
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $this->assertDatabaseHas('personal_access_tokens', ['name' => 'Test phone']);
+        $this->withToken($response->json('token'))->getJson('/api/v1/me')
+            ->assertOk()->assertJsonPath('data.email', 'resident@example.test');
+    }
+
     public function test_duplicate_resident_phone_returns_validation_and_preserves_the_invitation(): void
     {
         $owner = User::factory()->create();

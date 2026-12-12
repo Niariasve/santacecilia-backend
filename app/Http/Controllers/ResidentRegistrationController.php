@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\EnsureResidentMobileAccess;
 use App\Services\RedeemVillaInvitation;
 use App\Services\ResidentCedula;
 use App\Services\ResidentPhone;
@@ -62,6 +63,7 @@ class ResidentRegistrationController extends Controller
                     }
                 },
             ],
+            'device_name' => ['sometimes', 'string', 'max:100'],
             'accept_terms' => ['accepted'],
             'accept_privacy' => ['accepted'],
             'terms_version' => ['required', 'string', Rule::in([$documents['terms']['version']])],
@@ -73,9 +75,13 @@ class ResidentRegistrationController extends Controller
             throw ValidationException::withMessages(['phone' => 'Ingresa un teléfono válido.']);
         }
 
-        $this->guardingCode($request, fn () => $this->redemption->complete($input));
+        $resident = $this->guardingCode($request, fn () => $this->redemption->complete($input));
+        $session = isset($input['device_name']) ? [
+            'token' => $resident->createToken($input['device_name'], [EnsureResidentMobileAccess::ABILITY])->plainTextToken,
+            'token_type' => 'Bearer',
+        ] : [];
 
-        return $this->reply(['message' => '¡Tu cuenta está lista!'], 201);
+        return $this->reply(['message' => '¡Tu cuenta está lista!', ...$session], 201);
     }
 
     private function guardingCode(Request $request, \Closure $action): mixed
