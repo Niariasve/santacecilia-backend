@@ -26,6 +26,7 @@ class ResidentMobileAccessTest extends TestCase
 
         $this->withToken($token)->getJson('/api/v1/me')->assertOk()->assertExactJson(['data' => [
             'id' => $resident->id, 'name' => 'Example Resident', 'email' => 'resident@example.test', 'phone' => null,
+            'photo_url' => null, 'emergency_contact' => null, 'privacy' => null,
         ]]);
         $this->getJson("/api/v1/villas?villa_id={$foreignVilla->id}&user_id={$other->id}")
             ->assertOk()->assertExactJson(['data' => [[

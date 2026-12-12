@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Santa Cecilia API
-  version: 0.11.0
+  version: 0.12.0
   description: >-
     REST API for residents. Prefer /api/v1 for new clients. The unversioned
     registration aliases use the same invitation, challenge and request limits.
@@ -193,12 +193,148 @@ paths:
         '429': { description: Too many requests. }
   /api/v1/me:
     get:
-      summary: Read the authenticated resident's account
+      summary: Read the authenticated resident's profile
       security:
         - ResidentBearer: []
       responses:
         '200':
-          description: Only the authenticated resident's public account fields.
+          description: Only the authenticated resident's own profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ResidentAccount' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+    patch:
+      summary: Edit email, phone and emergency contact
+      description: Only the sent fields change. A new email or phone needs a code verified in the last 30 minutes.
+      security:
+        - ResidentBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string, format: email }
+                phone: { type: string, description: "Ecuadorian mobile, 09XXXXXXXX or +5939XXXXXXXX." }
+                emergency_contact:
+                  type: object
+                  nullable: true
+                  description: null removes the contact.
+                  required: [name, phone]
+                  properties:
+                    name: { type: string, maxLength: 255 }
+                    phone: { type: string, description: Ecuadorian mobile. }
+                    relationship: { type: string, nullable: true, maxLength: 60 }
+      responses:
+        '200':
+          description: The updated profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ResidentAccount' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
+  /api/v1/me/contact-changes:
+    post:
+      summary: Send a code to a new email or phone
+      description: Expires in five minutes; one per minute and channel.
+      security:
+        - ResidentBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel, value, current_password]
+              properties:
+                channel: { type: string, enum: [email, sms] }
+                value: { type: string, maxLength: 255 }
+                current_password: { type: string, format: password, maxLength: 72, description: "Five wrong passwords block this operation for 15 minutes." }
+      responses:
+        '201':
+          description: The code was sent.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challenge_id]
+                properties:
+                  challenge_id: { type: string, format: uuid }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
+        '503': { description: The email or SMS transport could not send the code. }
+  /api/v1/me/contact-changes/{challenge}/verify:
+    post:
+      summary: Verify the code sent to the new email or phone
+      description: Five wrong attempts exhaust the code. The value is saved afterwards with PATCH /api/v1/me.
+      security:
+        - ResidentBearer: []
+      parameters:
+        - { name: challenge, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [otp]
+              properties:
+                otp: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '204': { description: Verified. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
+  /api/v1/me/photo:
+    post:
+      summary: Upload or replace the profile photo
+      security:
+        - ResidentBearer: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo: { type: string, format: binary, description: JPG or PNG up to 5 MB. }
+      responses:
+        '200':
+          description: The updated profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ResidentAccount' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
+    delete:
+      summary: Remove the profile photo
+      security:
+        - ResidentBearer: []
+      responses:
+        '200':
+          description: The updated profile.
           content:
             application/json:
               schema:
@@ -297,12 +433,26 @@ components:
   schemas:
     ResidentAccount:
       type: object
-      required: [id, name, email, phone]
+      required: [id, name, email, phone, photo_url, emergency_contact, privacy]
       properties:
         id: { type: integer }
         name: { type: string }
         email: { type: string, format: email }
         phone: { type: string, nullable: true }
+        photo_url: { type: string, format: uri, nullable: true, description: "Temporary link, valid five minutes." }
+        emergency_contact:
+          type: object
+          nullable: true
+          properties:
+            name: { type: string }
+            phone: { type: string }
+            relationship: { type: string, nullable: true }
+        privacy:
+          type: object
+          nullable: true
+          properties:
+            version: { type: string }
+            accepted_at: { type: string, format: date-time }
     ResidentVilla:
       type: object
       required: [id, stage, block, number]

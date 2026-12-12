@@ -14,3 +14,7 @@ Cambios que se hacen en el repositorio del front para alinearlo con la API. Ver 
 | Asociar villa | Valida el código y luego llama a `asociarVilla`. | Enviar el código a `POST /api/v1/villas` y mostrar el mensaje de `errors.code` tal cual. |
 | Errores de código | Textos propios en la app. | Mostrar el mensaje que devuelve la API. |
 
+| Editar perfil: celular | Envía 9 dígitos sin el 0. | Enviar `09XXXXXXXX` o `+593...`. |
+| Editar perfil: verificación | Verifica con canal y destino; el servidor reenvía si venció. | Guardar el `challenge_id`, verificar con él, pedir otro código si venció y luego `PATCH /api/v1/me`. |
+| Editar perfil: foto | Sube la foto y la confirma con «Guardar». | `POST`/`DELETE /api/v1/me/photo` se aplican al instante; `photo_url` dura 5 minutos. |
+| Editar perfil: contraseña | No la pide. | Pedir la contraseña actual al cambiar celular o correo y enviarla como `current_password` al pedir el código. |

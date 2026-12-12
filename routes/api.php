@@ -3,6 +3,7 @@
 use App\Http\Controllers\ResidentLoginController;
 use App\Http\Controllers\ResidentMobileController;
 use App\Http\Controllers\ResidentPasswordResetController;
+use App\Http\Controllers\ResidentProfileController;
 use App\Http\Controllers\ResidentRegistrationController;
 use App\Http\Middleware\EnsureResidentMobileAccess;
 use Illuminate\Support\Facades\Route;
@@ -27,7 +28,14 @@ Route::prefix('v1')->group(function () use ($registrationRoutes): void {
         ->middleware('throttle:10,1,resident-password-reset');
 
     Route::middleware(['auth:sanctum', EnsureResidentMobileAccess::class])->group(function (): void {
-        Route::get('/me', [ResidentMobileController::class, 'me']);
+        Route::get('/me', [ResidentProfileController::class, 'show']);
+        Route::patch('/me', [ResidentProfileController::class, 'update'])->middleware('throttle:20,1,resident-profile');
+        Route::post('/me/contact-changes', [ResidentProfileController::class, 'requestContactChange'])
+            ->middleware('throttle:5,1,resident-contact-challenge');
+        Route::post('/me/contact-changes/{challenge}/verify', [ResidentProfileController::class, 'verifyContactChange'])
+            ->whereUuid('challenge')->middleware('throttle:10,1,resident-contact-verify');
+        Route::post('/me/photo', [ResidentProfileController::class, 'storePhoto'])->middleware('throttle:10,1,resident-photo');
+        Route::delete('/me/photo', [ResidentProfileController::class, 'destroyPhoto']);
         Route::get('/villas', [ResidentMobileController::class, 'villas']);
         Route::post('/villas', [ResidentMobileController::class, 'associateVilla'])
             ->middleware('throttle:10,1,resident-villa-association');

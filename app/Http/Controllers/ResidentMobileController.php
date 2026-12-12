@@ -13,11 +13,6 @@ class ResidentMobileController extends Controller
 {
     use LimitsInvitationCodeAttempts;
 
-    public function me(Request $request): JsonResponse
-    {
-        return $this->reply($request->user()->only(['id', 'name', 'email', 'phone']));
-    }
-
     public function villas(Request $request, ResidentAccess $access): JsonResponse
     {
         return $this->reply($access->villas($request->user())->orderBy('id')->get(['id', 'stage', 'block', 'number'])->all());
