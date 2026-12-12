@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Santa Cecilia API
-  version: 0.12.0
+  version: 0.13.0
   description: >-
     REST API for residents. Prefer /api/v1 for new clients. The unversioned
     registration aliases use the same invitation, challenge and request limits.
@@ -395,6 +395,181 @@ paths:
         '204': { description: The presented token was revoked. No response body. }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+  /api/v1/publicaciones:
+    get:
+      summary: List published, current publications; pinned first, then newest
+      security:
+        - ResidentBearer: []
+      parameters:
+        - { name: categoria, in: query, schema: { $ref: '#/components/schemas/Categoria' } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Twenty publications per page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Publicacion' } }
+                  meta:
+                    type: object
+                    properties:
+                      pagina: { type: integer }
+                      ultima_pagina: { type: integer }
+                      total: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/publicaciones/{publicacion}:
+    get:
+      summary: One publication with its visible comments
+      security:
+        - ResidentBearer: []
+      parameters:
+        - { name: publicacion, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: The publication.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PublicacionDetalle' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '404': { $ref: '#/components/responses/PublicationUnavailable' }
+  /api/v1/publicaciones/{publicacion}/reaccion:
+    put:
+      summary: Set or change the resident's single reaction
+      security:
+        - ResidentBearer: []
+      parameters:
+        - { name: publicacion, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reaccion]
+              properties:
+                reaccion: { type: string, enum: [me_gusta, util] }
+      responses:
+        '200':
+          description: Updated publication.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PublicacionDetalle' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '404': { $ref: '#/components/responses/PublicationUnavailable' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
+    delete:
+      summary: Remove the reaction
+      security:
+        - ResidentBearer: []
+      parameters:
+        - { name: publicacion, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Updated publication.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PublicacionDetalle' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '404': { $ref: '#/components/responses/PublicationUnavailable' }
+        '429': { description: Too many requests. }
+  /api/v1/publicaciones/{publicacion}/enterado:
+    post:
+      summary: Confirm reading; repeating keeps the first date
+      security:
+        - ResidentBearer: []
+      parameters:
+        - { name: publicacion, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Updated publication.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PublicacionDetalle' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '404': { $ref: '#/components/responses/PublicationUnavailable' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
+  /api/v1/publicaciones/{publicacion}/comentarios:
+    post:
+      summary: Comment a publication with comments enabled
+      security:
+        - ResidentBearer: []
+      parameters:
+        - { name: publicacion, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [texto]
+              properties:
+                texto: { type: string, maxLength: 1000 }
+      responses:
+        '201':
+          description: Updated publication.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PublicacionDetalle' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '404': { $ref: '#/components/responses/PublicationUnavailable' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
+  /api/v1/comentarios/{comentario}/reportes:
+    post:
+      summary: Report another resident's comment; repeating keeps the first report
+      security:
+        - ResidentBearer: []
+      parameters:
+        - { name: comentario, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, enum: [ofensivo, spam, datos_personales, otro] }
+                detalle: { type: string, maxLength: 255, description: Required when motivo is otro. }
+      responses:
+        '204': { description: Report received. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '404': { description: The comment is hidden or its publication is unavailable. }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
 components:
   securitySchemes:
     ResidentBearer:
@@ -412,6 +587,8 @@ components:
             properties:
               code: { $ref: '#/components/schemas/InvitationCode' }
   responses:
+    PublicationUnavailable:
+      description: The publication does not exist, is scheduled, expired or withdrawn. The message says what to do.
     Unauthorized:
       description: The resident device token is missing, invalid or revoked.
     ResidentAccessDenied:
@@ -431,6 +608,57 @@ components:
                   type: array
                   items: { type: string }
   schemas:
+    Categoria:
+      type: string
+      enum: [aviso_oficial, alerta_seguridad, corte_servicio, convocatoria, general]
+    Publicacion:
+      type: object
+      required: [id, categoria, titulo, texto, publicada_en, editada, fijada, imagenes, evento, comentarios_activos, pide_enterado, confirmado_en, villas_confirmadas, total_villas, reacciones, mi_reaccion, cantidad_comentarios]
+      properties:
+        id: { type: integer }
+        categoria: { $ref: '#/components/schemas/Categoria' }
+        titulo: { type: string }
+        texto: { type: string }
+        publicada_en: { type: string, format: date-time }
+        editada: { type: boolean }
+        fijada: { type: boolean }
+        imagenes: { type: array, items: { type: string, format: uri }, description: "Temporary links, valid five minutes." }
+        evento:
+          type: object
+          nullable: true
+          properties:
+            fecha: { type: string, format: date-time }
+            lugar: { type: string }
+        comentarios_activos: { type: boolean }
+        pide_enterado: { type: boolean }
+        confirmado_en: { type: string, format: date-time, nullable: true }
+        villas_confirmadas: { type: integer, description: Zero when no confirmation is requested. }
+        total_villas: { type: integer, description: Villas with a current owner; zero when no confirmation is requested. }
+        reacciones:
+          type: object
+          properties:
+            me_gusta: { type: integer }
+            util: { type: integer }
+        mi_reaccion: { type: string, enum: [me_gusta, util], nullable: true }
+        cantidad_comentarios: { type: integer, description: Visible comments and replies. }
+    Comentario:
+      type: object
+      required: [id, autor, texto, fecha, de_administracion, propio]
+      properties:
+        id: { type: integer }
+        autor: { type: string, description: "Short name such as Andrea P., or Administración." }
+        texto: { type: string }
+        fecha: { type: string, format: date-time }
+        de_administracion: { type: boolean }
+        propio: { type: boolean }
+        respuestas: { type: array, items: { $ref: '#/components/schemas/Comentario' }, description: Administration replies; only on top-level comments. }
+    PublicacionDetalle:
+      allOf:
+        - $ref: '#/components/schemas/Publicacion'
+        - type: object
+          required: [comentarios]
+          properties:
+            comentarios: { type: array, items: { $ref: '#/components/schemas/Comentario' } }
     ResidentAccount:
       type: object
       required: [id, name, email, phone, photo_url, emergency_contact, privacy]

@@ -18,3 +18,18 @@ Cambios que se hacen en el repositorio del front para alinearlo con la API. Ver 
 | Editar perfil: verificación | Verifica con canal y destino; el servidor reenvía si venció. | Guardar el `challenge_id`, verificar con él, pedir otro código si venció y luego `PATCH /api/v1/me`. |
 | Editar perfil: foto | Sube la foto y la confirma con «Guardar». | `POST`/`DELETE /api/v1/me/photo` se aplican al instante; `photo_url` dura 5 minutos. |
 | Editar perfil: contraseña | No la pide. | Pedir la contraseña actual al cambiar celular o correo y enviarla como `current_password` al pedir el código. |
+
+## Noticias
+
+Ver [decisiones](decisiones/005-publicaciones.md).
+
+| Pantalla o flujo | Hoy en el front | Corrección |
+|---|---|---|
+| Listado | Recibe todas las publicaciones. | La API pagina de 20 en 20 (`page`, `meta`) y filtra con `categoria`. |
+| Listado | Cuenta los comentarios de la lista. | El listado trae `cantidad_comentarios`; los comentarios vienen solo en el detalle. |
+| Detalle | No marca ediciones. | Mostrar «Editada» cuando `editada` sea `true`. |
+| Fotos | Usa recursos locales. | `imagenes` trae enlaces que duran 5 minutos; recargar la publicación si vencen. |
+| Reacciones | `reaccionar(id, null)` quita la reacción. | Usar `PUT` o `DELETE /api/v1/publicaciones/{id}/reaccion`. |
+| Autor del comentario | Iniciales y nombre del simulador. | Usar `autor`; mostrar «Tú» cuando `propio` sea `true`. |
+| Errores | Textos propios. | Mostrar el mensaje de la API; `404` significa publicación no disponible. |
+
