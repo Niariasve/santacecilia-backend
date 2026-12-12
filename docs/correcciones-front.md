@@ -33,3 +33,18 @@ Ver [decisiones](decisiones/005-publicaciones.md).
 | Autor del comentario | Iniciales y nombre del simulador. | Usar `autor`; mostrar «Tú» cuando `propio` sea `true`. |
 | Errores | Textos propios. | Mostrar el mensaje de la API; `404` significa publicación no disponible. |
 
+## Reclamos
+
+Ver [decisiones](decisiones/006-reclamos.md).
+
+| Pantalla o flujo | Hoy en el front | Corrección |
+|---|---|---|
+| Categorías y horario | Dos métodos separados. | `GET /api/v1/categorias-reclamo` devuelve ambos; el `id` es numérico y el icono sale de `clave` (genérico si no la reconoce). |
+| Listado | `reclamosDe(villa)` recibe todo. | `GET /api/v1/reclamos?villa_id=`, paginado de 20 en 20; sin `mensajes`. |
+| Crear | Envía `SolicitudReclamo`. | `multipart/form-data` con `en_area_comun` como `1` o `0` y `fotos[]`. |
+| Plazo | Muestra la cuenta regresiva si hay `venceEl`. | Con `en_pausa`, mostrar «En pausa»; `vence_en` llega vacío. |
+| Seguimiento | Muestra «Ana Lucas · Administradora». | La API no envía nombres; mostrar «Administración». `detalle` puede venir vacío. |
+| Comentarios | `comentar` | `POST /api/v1/reclamos/{numero}/mensajes`; vienen en `mensajes`. |
+| Calificación | Envía estrellas y comentario. | `POST /api/v1/reclamos/{numero}/calificacion` con `estrellas` y `comentario`. |
+| Errores | Textos propios. | Mostrar el mensaje de la API. |
+

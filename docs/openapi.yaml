@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Santa Cecilia API
-  version: 0.13.0
+  version: 0.14.0
   description: >-
     REST API for residents. Prefer /api/v1 for new clients. The unversioned
     registration aliases use the same invitation, challenge and request limits.
@@ -570,6 +570,167 @@ paths:
         '404': { description: The comment is hidden or its publication is unavailable. }
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { description: Too many requests. }
+  /api/v1/categorias-reclamo:
+    get:
+      summary: Active claim categories and office hours
+      security:
+        - ResidentBearer: []
+      responses:
+        '200':
+          description: Categories ordered by name.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, horario_atencion]
+                properties:
+                  horario_atencion: { type: string }
+                  data: { type: array, items: { $ref: '#/components/schemas/CategoriaReclamo' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+  /api/v1/reclamos:
+    get:
+      summary: The resident's claims of one of their villas, newest first
+      security:
+        - ResidentBearer: []
+      parameters:
+        - { name: villa_id, in: query, required: true, schema: { type: integer } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Twenty claims per page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Reclamo' } }
+                  meta:
+                    type: object
+                    properties:
+                      pagina: { type: integer }
+                      ultima_pagina: { type: integer }
+                      total: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    post:
+      summary: Create a private claim
+      security:
+        - ResidentBearer: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [villa_id, categoria_id, asunto, descripcion, en_area_comun]
+              properties:
+                villa_id: { type: integer }
+                categoria_id: { type: integer }
+                asunto: { type: string, maxLength: 80 }
+                descripcion: { type: string, maxLength: 1000 }
+                en_area_comun: { type: boolean, description: Send 1 or 0 in multipart. }
+                referencia: { type: string, maxLength: 120, description: Required when en_area_comun is true. }
+                fotos[]: { type: array, maxItems: 3, items: { type: string, format: binary }, description: JPG or PNG up to 5 MB each. }
+      responses:
+        '201':
+          description: The claim with its thread.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ReclamoDetalle' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
+  /api/v1/reclamos/{reclamo}:
+    get:
+      summary: One claim with timeline and thread
+      security:
+        - ResidentBearer: []
+      parameters:
+        - { name: reclamo, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: The claim with its thread.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ReclamoDetalle' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '404': { description: The claim is not the resident's or its villa is no longer theirs. }
+  /api/v1/reclamos/{reclamo}/mensajes:
+    post:
+      summary: Write in the thread of an open claim
+      security:
+        - ResidentBearer: []
+      parameters:
+        - { name: reclamo, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [texto]
+              properties:
+                texto: { type: string, maxLength: 1000 }
+      responses:
+        '201':
+          description: The claim with its thread.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ReclamoDetalle' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '404': { description: The claim is not the resident's or its villa is no longer theirs. }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
+  /api/v1/reclamos/{reclamo}/calificacion:
+    post:
+      summary: Rate a resolved claim, once
+      security:
+        - ResidentBearer: []
+      parameters:
+        - { name: reclamo, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estrellas]
+              properties:
+                estrellas: { type: integer, minimum: 1, maximum: 5 }
+                comentario: { type: string, maxLength: 500, description: Only the administration sees it. }
+      responses:
+        '200':
+          description: The claim with its thread.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/ReclamoDetalle' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '404': { description: The claim is not the resident's or its villa is no longer theirs. }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
 components:
   securitySchemes:
     ResidentBearer:
@@ -608,6 +769,58 @@ components:
                   type: array
                   items: { type: string }
   schemas:
+    CategoriaReclamo:
+      type: object
+      required: [id, nombre, descripcion, clave, plazo_horas]
+      properties:
+        id: { type: integer }
+        nombre: { type: string }
+        descripcion: { type: string, nullable: true }
+        clave: { type: string, nullable: true, description: Icon key; show a generic icon when unknown or null. }
+        plazo_horas: { type: integer }
+    Reclamo:
+      type: object
+      required: [numero, villa, categoria, asunto, descripcion, en_area_comun, referencia, estado, creado_en, plazo_horas, vence_en, en_pausa, fotos, seguimiento, respuesta, foto_evidencia, calificacion]
+      properties:
+        numero: { type: integer }
+        villa: { $ref: '#/components/schemas/ResidentVilla' }
+        categoria: { $ref: '#/components/schemas/CategoriaReclamo' }
+        asunto: { type: string }
+        descripcion: { type: string }
+        en_area_comun: { type: boolean }
+        referencia: { type: string, nullable: true }
+        estado: { type: string, enum: [Nuevo, Asignado, En progreso, En espera, Resuelto, Rechazado] }
+        creado_en: { type: string, format: date-time }
+        plazo_horas: { type: integer, description: Deadline fixed when the claim was created. }
+        vence_en: { type: string, format: date-time, nullable: true, description: Null when paused or final. }
+        en_pausa: { type: boolean }
+        fotos: { type: array, items: { type: string, format: uri }, description: "Temporary links, valid five minutes." }
+        seguimiento:
+          type: array
+          items:
+            type: object
+            properties:
+              estado: { type: string }
+              fecha: { type: string, format: date-time }
+              detalle: { type: string, nullable: true }
+        respuesta: { type: string, nullable: true }
+        foto_evidencia: { type: string, format: uri, nullable: true }
+        calificacion: { type: integer, nullable: true }
+    ReclamoDetalle:
+      allOf:
+        - $ref: '#/components/schemas/Reclamo'
+        - type: object
+          required: [mensajes]
+          properties:
+            mensajes:
+              type: array
+              items:
+                type: object
+                properties:
+                  texto: { type: string }
+                  fecha: { type: string, format: date-time }
+                  de_administracion: { type: boolean }
+                  autor: { type: string, nullable: true, description: "Administración, or null for the resident." }
     Categoria:
       type: string
       enum: [aviso_oficial, alerta_seguridad, corte_servicio, convocatoria, general]
