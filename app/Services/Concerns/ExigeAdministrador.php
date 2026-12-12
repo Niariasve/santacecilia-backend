@@ -10,8 +10,13 @@ trait ExigeAdministrador
 {
     private function exigirAdministrador(User $actor): void
     {
-        $isAdministrator = DB::table('user_roles')->where('user_id', $actor->id)->where('role', 'administrator')->exists();
-        if (! $isAdministrator || $actor->deactivated_at !== null) {
+        $this->exigirRol($actor, 'administrator');
+    }
+
+    private function exigirRol(User $actor, string $rol): void
+    {
+        $tieneRol = DB::table('user_roles')->where('user_id', $actor->id)->where('role', $rol)->exists();
+        if (! $tieneRol || $actor->deactivated_at !== null) {
             throw new AuthorizationException('No tienes permiso para esta acción. Pide acceso a la administración.');
         }
     }
