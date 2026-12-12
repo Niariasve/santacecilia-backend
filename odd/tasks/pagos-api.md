@@ -12,13 +12,18 @@ Rama `main`, sin push. Commits por bloque. Pruebas: `composer test`, `php vendor
 - S7. Bitácora de pagos y decisiones; mensajes de error que dicen qué hacer.
 
 ## Tasks
-- T1 (S1) esquema y generación. inline
-- T2 (S2) estado de cuenta. inline
-- T3 (S3) pagos. inline
-- T4 (S4, S5) administración. inline
-- T5 (S6) facturas. inline
+- T1 (S1) esquema y generación. inline. Hecho
+- T2 (S2) estado de cuenta. inline. Hecho
+- T3 (S3) pagos. inline. Hecho
+- T4 (S4, S5) administración. inline. Hecho
+- T5 (S6) facturas. inline. Hecho
 - T6 OpenAPI, decisión 007, correcciones. inline
 - T7 verificación independiente. delegada
 
 ## Log
 - L1 (2026-12-12): "Sí, pagos". Decidido: saldo incluye «En revisión»; vista previa = PDF; API estima el próximo cargo; registro de meses pasados; $85,00 y sin cuentas. Esquema: "si".
+- L2 commit: abc5902 feat(invoices): let the accountant upload invoices per charge
+- L2 commit: 333dc50 feat(payments): add administration of charges, payments and accounts
+- L2 commit: b8e8a0f feat(payments): let residents see their account and register payments
+- L2 commit: bc24438 feat(payments): add schema and monthly charge generation
+- L3: composer test 202 aprobadas, Pint en verde. RED observado antes de administración y facturas (0/11) y de pagos (1/7).
