@@ -48,3 +48,18 @@ Ver [decisiones](decisiones/006-reclamos.md).
 | Calificación | Envía estrellas y comentario. | `POST /api/v1/reclamos/{numero}/calificacion` con `estrellas` y `comentario`. |
 | Errores | Textos propios. | Mostrar el mensaje de la API. |
 
+
+## Alícuotas, pagos y facturas
+
+Ver [decisiones](decisiones/007-pagos.md).
+
+| Pantalla o flujo | Hoy en el front | Corrección |
+|---|---|---|
+| Estado de cuenta | `proximoCargo` mezcla el cargo ya generado con la estimación. | `GET /api/v1/villas/{id}/estado-cuenta`: el generado está en `cargos`; `proximo_cargo` es siempre la estimación del mes siguiente. |
+| Saldo | Se calcula en el front. | Usar `saldo_pendiente` y mostrar `en_revision` aparte. |
+| Selección de cargos | Ordena por vencimiento. | Ordenar por antigüedad (el orden de `cargos` invertido); la API rechaza saltarse uno. |
+| Cuentas | Datos simulados. | `GET /api/v1/cuentas-bancarias`; prever la lista vacía. |
+| Registrar pago | `FotoReclamo`. | `POST /api/v1/pagos` en `multipart/form-data`: `villa_id`, `tipo` (`transferencia` o `deposito`), `cargos[]`, `comprobante` JPG o PNG. |
+| Detalle del pago | Imagen local. | `GET /api/v1/pagos/{id}`; `comprobante` es un enlace que vence en 5 minutos. |
+| Factura | La dibuja con subtotal, IVA y autorización. | `GET /api/v1/cargos/{id}/factura` y mostrar `pdf_url` con un visor de PDF; `xml_url` puede venir vacío. |
+| Errores | Textos propios. | Mostrar el mensaje de la API. |

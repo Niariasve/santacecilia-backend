@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Santa Cecilia API
-  version: 0.14.0
+  version: 0.15.0
   description: >-
     REST API for residents. Prefer /api/v1 for new clients. The unversioned
     registration aliases use the same invitation, challenge and request limits.
@@ -731,6 +731,95 @@ paths:
         '404': { description: The claim is not the resident's or its villa is no longer theirs. }
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { description: Too many requests. }
+  /api/v1/villas/{villa}/estado-cuenta:
+    get:
+      summary: Account statement of one villa
+      security:
+        - ResidentBearer: []
+      parameters:
+        - { name: villa, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/EstadoDeCuenta' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '404': { description: The villa does not belong to the resident. }
+  /api/v1/cuentas-bancarias:
+    get:
+      summary: Active bank accounts, possibly none
+      security:
+        - ResidentBearer: []
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { type: array, items: { $ref: '#/components/schemas/CuentaBancaria' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+  /api/v1/pagos:
+    post:
+      summary: Register a payment with its receipt
+      security:
+        - ResidentBearer: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [villa_id, tipo, 'cargos[]', comprobante]
+              properties:
+                villa_id: { type: integer }
+                tipo: { type: string, enum: [transferencia, deposito] }
+                'cargos[]': { type: array, maxItems: 60, items: { type: integer }, description: The oldest unpaid charges of the villa. }
+                comprobante: { type: string, format: binary, description: JPG or PNG up to 5 MB. }
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/Pago' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many requests. }
+        '503': { description: The receipt could not be stored. }
+  /api/v1/pagos/{pago}:
+    get:
+      summary: One payment of the resident
+      security:
+        - ResidentBearer: []
+      parameters:
+        - { name: pago, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/Pago' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '404': { description: The payment does not belong to the resident. }
+  /api/v1/cargos/{cargo}/factura:
+    get:
+      summary: Temporary links to the invoice of a charge
+      security:
+        - ResidentBearer: []
+      parameters:
+        - { name: cargo, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/Factura' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '404': { description: 'No invoice yet, or the charge is not visible.' }
 components:
   securitySchemes:
     ResidentBearer:
@@ -769,6 +858,75 @@ components:
                   type: array
                   items: { type: string }
   schemas:
+    Cargo:
+      type: object
+      required: [id, tipo, concepto, periodo, valor, vence_en, estado, pagada_en, factura]
+      properties:
+        id: { type: integer }
+        tipo: { type: string, enum: [alicuota, cuota_especial] }
+        concepto: { type: string }
+        periodo: { type: string, format: date }
+        valor: { type: integer, description: Cents. }
+        vence_en: { type: string, format: date-time }
+        estado: { type: string, enum: [Pendiente, 'En revisión', Pagada, Vencida] }
+        pagada_en: { type: string, format: date-time, nullable: true }
+        pago_id: { type: integer, nullable: true, description: Latest own payment that included it. Account statement only. }
+        factura:
+          type: object
+          nullable: true
+          properties:
+            numero: { type: string }
+            fecha_emision: { type: string, format: date }
+            tiene_xml: { type: boolean }
+    EstadoDeCuenta:
+      type: object
+      required: [saldo_pendiente, en_revision, plazo_validacion_horas, cargos, proximo_cargo]
+      properties:
+        saldo_pendiente: { type: integer, description: 'Cents, including amounts under review.' }
+        en_revision: { type: integer }
+        plazo_validacion_horas: { type: integer }
+        cargos: { type: array, description: Newest first., items: { $ref: '#/components/schemas/Cargo' } }
+        proximo_cargo:
+          type: object
+          properties:
+            periodo: { type: string, format: date }
+            valor: { type: integer }
+            se_genera_en: { type: string, format: date-time }
+            vence_en: { type: string, format: date-time }
+            estimado: { type: boolean }
+    CuentaBancaria:
+      type: object
+      required: [id, banco, tipo, numero, titular, ruc]
+      properties:
+        id: { type: integer }
+        banco: { type: string }
+        tipo: { type: string }
+        numero: { type: string }
+        titular: { type: string }
+        ruc: { type: string }
+    Pago:
+      type: object
+      required: [id, villa_id, tipo, estado, enviado_en, decidido_en, motivo, total, plazo_validacion_horas, comprobante, cargos]
+      properties:
+        id: { type: integer }
+        villa_id: { type: integer }
+        tipo: { type: string, enum: [transferencia, deposito] }
+        estado: { type: string, enum: ['En revisión', Aprobado, Rechazado] }
+        enviado_en: { type: string, format: date-time }
+        decidido_en: { type: string, format: date-time, nullable: true }
+        motivo: { type: string, nullable: true }
+        total: { type: integer }
+        plazo_validacion_horas: { type: integer }
+        comprobante: { type: string, format: uri, description: Expires in 5 minutes. }
+        cargos: { type: array, items: { $ref: '#/components/schemas/Cargo' } }
+    Factura:
+      type: object
+      required: [numero, fecha_emision, pdf_url, xml_url]
+      properties:
+        numero: { type: string }
+        fecha_emision: { type: string, format: date }
+        pdf_url: { type: string, format: uri }
+        xml_url: { type: string, format: uri, nullable: true }
     CategoriaReclamo:
       type: object
       required: [id, nombre, descripcion, clave, plazo_horas]
