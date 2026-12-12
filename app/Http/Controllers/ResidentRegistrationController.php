@@ -24,9 +24,9 @@ class ResidentRegistrationController extends Controller
     public function validateInvitation(Request $request): JsonResponse
     {
         $input = $this->validated($request);
-        $this->guardingCode($request, fn () => $this->redemption->validateCode($input['code']));
+        $invitation = $this->guardingCode($request, fn () => $this->redemption->validateCode($input['code']));
 
-        return $this->reply($this->legalDocuments());
+        return $this->reply([...$this->legalDocuments(), 'invitation' => $invitation]);
     }
 
     public function challenge(Request $request): JsonResponse

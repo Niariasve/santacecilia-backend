@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Santa Cecilia API
-  version: 0.6.0
+  version: 0.7.0
   description: >-
     REST API for residents. Prefer /api/v1 for new clients. The unversioned
     registration aliases use the same invitation, challenge and request limits.
@@ -22,13 +22,27 @@ paths:
         $ref: '#/components/requestBodies/InvitationCode'
       responses:
         '200':
-          description: Invitation is usable; present these legal documents before completing registration.
+          description: Invitation is usable. Returns the data registered by the administration and the legal documents to present before completing registration.
           content:
             application/json:
               schema:
                 type: object
-                required: [terms, privacy]
+                required: [terms, privacy, invitation]
                 properties:
+                  invitation:
+                    type: object
+                    required: [name, phone, email, villa]
+                    properties:
+                      name: { type: string }
+                      phone: { type: string, description: As typed by the administration; not normalized. }
+                      email: { type: string, format: email }
+                      villa:
+                        type: object
+                        required: [stage, block, number]
+                        properties:
+                          stage: { type: string, example: '02' }
+                          block: { type: string, example: '007' }
+                          number: { type: string, example: '001' }
                   terms: { $ref: '#/components/schemas/LegalDocument' }
                   privacy: { $ref: '#/components/schemas/LegalDocument' }
         '422': { $ref: '#/components/responses/ValidationError' }

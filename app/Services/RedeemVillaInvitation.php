@@ -18,9 +18,18 @@ class RedeemVillaInvitation
 {
     private const MAX_ATTEMPTS = 5;
 
-    public function validateCode(string $code): void
+    /** @return array{name: string, phone: string, email: string, villa: array{stage: string, block: string, number: string}} */
+    public function validateCode(string $code): array
     {
-        $this->pendingInvitation($code);
+        $invitation = $this->pendingInvitation($code);
+        $villa = Villa::query()->findOrFail($invitation->villa_id);
+
+        return [
+            'name' => $invitation->name,
+            'phone' => $invitation->phone,
+            'email' => $invitation->email,
+            'villa' => $villa->only(['stage', 'block', 'number']),
+        ];
     }
 
     public function startChallenge(string $code): string

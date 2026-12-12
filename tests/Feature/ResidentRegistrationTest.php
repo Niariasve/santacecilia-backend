@@ -41,7 +41,6 @@ class ResidentRegistrationTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('code');
         $expected = $this->postJson(self::BASE.'/validate', ['code' => self::INVITE_CODE])
             ->assertOk()->assertJsonPath('terms.version', 'test-terms');
-        $expected->assertJsonMissingPath('email');
         DB::table('villa_invitations')->update(['expires_at' => now()]);
         $this->postJson(self::BASE.'/validate', ['code' => self::INVITE_CODE])
             ->assertUnprocessable()->assertExactJson($unknown->json());
@@ -65,7 +64,15 @@ class ResidentRegistrationTest extends TestCase
     {
         $villa = $this->invite();
         $this->postJson($validateBase.'/validate', ['code' => self::INVITE_CODE])
-            ->assertOk()->assertExactJson(config('resident_registration'));
+            ->assertOk()->assertExactJson([
+                ...config('resident_registration'),
+                'invitation' => [
+                    'name' => 'Example Resident',
+                    'phone' => '0012345678',
+                    'email' => 'resident@example.test',
+                    'villa' => ['stage' => '01', 'block' => '01', 'number' => '1'],
+                ],
+            ]);
         $challenge = $this->postJson($challengeBase.'/challenge', ['code' => self::INVITE_CODE])
             ->assertCreated()->json('challenge_id');
         $notice = Notification::sent(
