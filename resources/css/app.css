@@ -4,6 +4,26 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: system-ui, ui-sans-serif, sans-serif;
+    --color-ceibo: #1f5f5b;
+    --color-ocre: #e0a93b;
+    --color-papel: #f6f5f1;
+    --color-tinta: #1b2727;
+    --color-separador: rgb(40 50 50 / 0.2);
+}
+
+@layer base {
+    h1 { @apply mb-5 text-3xl font-bold; }
+    main a:not([class]) { @apply text-ceibo underline underline-offset-4; }
+    label, legend { @apply font-semibold; }
+    input:not([type='radio'], [type='hidden']) { @apply mt-1 block w-full rounded-xl border border-separador bg-papel px-4 py-3 font-normal; }
+    input[type='radio'] { @apply me-2 accent-ceibo; }
+    :focus-visible { @apply outline-2 outline-offset-2 outline-ceibo; }
+}
+
+@layer components {
+    .btn { @apply inline-block cursor-pointer rounded-full bg-ceibo px-5 py-3 font-semibold text-white; }
+    .btn-secondary { @apply inline-block w-full cursor-pointer rounded-full border border-ceibo px-5 py-2 font-semibold text-ceibo; }
+    .card { @apply my-4 rounded-3xl bg-white p-5; }
+    .nav-link { @apply rounded-xl px-3 py-2 font-medium aria-[current=page]:bg-ceibo/10 aria-[current=page]:text-ceibo; }
 }
