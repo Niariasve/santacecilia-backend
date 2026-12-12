@@ -15,6 +15,7 @@ Estado: implementado en la API; las acciones de administración y contaduría so
 | Comprobante repetido | Huella exacta del archivo; no alerta si es el mismo propietario en villas distintas. |
 | Archivos | Disco privado y enlaces de 5 minutos. Las facturas reemplazadas se conservan por la bitácora. |
 | XML | Se lee número y fecha del comprobante del SRI; se rechaza cualquier `DOCTYPE`. |
+| Plazo de validación | Cada pago guarda el plazo vigente al enviarse; un cambio solo afecta pagos posteriores. |
 
 La generación corre con `php artisan alicuotas:generar`, programada cada hora: el servidor del piloto necesita `php artisan schedule:run` cada minuto.
 

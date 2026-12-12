@@ -26,7 +26,7 @@ class Pago extends Model
 
     protected function casts(): array
     {
-        return ['enviado_en' => 'datetime', 'decidido_en' => 'datetime'];
+        return ['enviado_en' => 'datetime', 'decidido_en' => 'datetime', 'plazo_horas' => 'integer'];
     }
 
     public function cargos(): BelongsToMany

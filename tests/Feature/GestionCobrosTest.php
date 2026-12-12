@@ -91,6 +91,15 @@ class GestionCobrosTest extends PagosTestCase
         $this->assertSame(5, DB::table('bitacora')->count());
     }
 
+    public function test_a_sent_payment_keeps_the_deadline_it_was_sent_with(): void
+    {
+        $payment = $this->payment([$this->cargo('2026-10')->id]);
+
+        $this->service()->configurar($this->admin, ['plazo_validacion_horas' => 72]);
+
+        $this->getJson("/api/v1/pagos/{$payment->id}")->assertJsonPath('data.plazo_validacion_horas', 48);
+    }
+
     public function test_the_portfolio_counts_unpaid_months_per_villa(): void
     {
         $clean = $this->villaFor(User::factory()->create(), '2');

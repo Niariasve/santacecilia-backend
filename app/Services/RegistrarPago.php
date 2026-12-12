@@ -15,8 +15,11 @@ class RegistrarPago
 {
     private const ORDEN = 'Marca cargos pendientes o vencidos, empezando por el más antiguo. Revisa tu estado de cuenta.';
 
-    public function __construct(private readonly EstadoDeCuenta $cuenta, private readonly Bitacora $bitacora)
-    {
+    public function __construct(
+        private readonly EstadoDeCuenta $cuenta,
+        private readonly Alicuotas $alicuotas,
+        private readonly Bitacora $bitacora,
+    ) {
     }
 
     /**
@@ -44,6 +47,7 @@ class RegistrarPago
                 $pago = Pago::query()->create([
                     'villa_id' => $villaId, 'user_id' => $residente->id, 'tipo' => $tipo, 'ruta_comprobante' => $ruta,
                     'huella' => $huella, 'estado' => Pago::EN_REVISION, 'enviado_en' => now(),
+                    'plazo_horas' => $this->alicuotas->ajuste('plazo_validacion_horas'),
                 ]);
                 $pago->cargos()->attach($antiguos);
                 Cargo::query()->whereKey($antiguos)->update(['estado' => Cargo::EN_REVISION]);

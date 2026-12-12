@@ -78,7 +78,7 @@ class EstadoDeCuenta
             'decidido_en' => $pago->decidido_en?->toIso8601String(),
             'motivo' => $pago->motivo,
             'total' => (int) $cargos->sum('valor'),
-            'plazo_validacion_horas' => $this->alicuotas->ajuste('plazo_validacion_horas'),
+            'plazo_validacion_horas' => $pago->plazo_horas,
             'comprobante' => Archivos::enlace($pago->ruta_comprobante),
             'cargos' => $cargos->map($this->cargo(...))->all(),
         ];

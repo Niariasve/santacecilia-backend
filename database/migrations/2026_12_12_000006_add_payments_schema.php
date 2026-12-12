@@ -56,6 +56,8 @@ return new class () extends Migration {
             $table->string('estado', 12);
             $table->string('motivo', 1000)->nullable();
             $table->timestamp('enviado_en');
+            // Frozen when sent: a new setting only applies to later payments (HU-AL-07).
+            $table->unsignedSmallInteger('plazo_horas');
             $table->timestamp('decidido_en')->nullable();
             $table->foreignId('decidido_por')->nullable()->constrained('users');
         });
