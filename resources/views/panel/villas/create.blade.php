@@ -1,7 +1,7 @@
 <x-panel.layout title="Nueva villa">
-    <a href="{{ route('panel.villas.index') }}">Volver al listado de villas</a>
-    <h1>Nueva villa</h1>
-    <form action="{{ route('panel.villas.store') }}" method="post" class="card">
+    <a class="back" href="{{ route('panel.villas.index') }}">Volver al listado de villas</a>
+    <div class="page-header"><h1>Nueva villa</h1></div>
+    <form action="{{ route('panel.villas.store') }}" method="post" class="card max-w-xl">
         @csrf
         @foreach (['stage' => 'Etapa', 'block' => 'Manzana', 'number' => 'Número'] as $field => $label)
             <p class="mb-4">

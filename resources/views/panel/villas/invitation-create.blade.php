@@ -1,6 +1,6 @@
 <x-panel.layout title="Invitar al propietario">
-    <a href="{{ route('panel.villas.show', $villa) }}">Volver al detalle de la villa</a>
-    <h1>Invitar al propietario</h1>
+    <a class="back" href="{{ route('panel.villas.show', $villa) }}">Volver al detalle de la villa</a>
+    <div class="page-header"><h1>Invitar al propietario</h1></div>
     <p>Etapa {{ $villa->stage }} · Manzana {{ $villa->block }} · Número {{ $villa->number }}</p>
     @if ($errors->any())
         <ul role="alert">
@@ -14,7 +14,7 @@
     @elseif ($villa->has_pending_invitation)
         <p>La villa ya tiene una invitación vigente.</p>
     @else
-        <form class="card space-y-4" method="post" action="{{ route('panel.villas.invitations.store', $villa) }}">
+        <form class="card max-w-xl space-y-4" method="post" action="{{ route('panel.villas.invitations.store', $villa) }}">
             @csrf
             <p><label for="name">Nombre</label> <input id="name" name="name" required maxlength="255"></p>
             <p><label for="phone">Teléfono</label> <input id="phone" name="phone" type="tel" required maxlength="64"></p>

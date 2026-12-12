@@ -1,13 +1,15 @@
 <x-panel.layout title="Villas">
-    <h1 id="villa-heading">Villas</h1>
+    <div class="page-header">
+        <h1 id="villa-heading">Villas</h1>
     @can('create', App\Models\Villa::class)
-        <p class="mb-4"><a href="{{ route('panel.villas.create') }}" class="btn">Nueva villa</a></p>
+        <a href="{{ route('panel.villas.create') }}" class="btn">Nueva villa</a>
     @endcan
+    </div>
     @if ($villas->isEmpty())
         <p>No se encontraron villas.</p>
     @else
-        <div class="overflow-x-auto rounded-3xl bg-white p-3">
-        <table aria-labelledby="villa-heading" class="w-full text-left [&_td]:border-t [&_td]:border-separador [&_td]:p-3 [&_th]:p-3">
+        <div class="overflow-x-auto rounded-lg border border-borde bg-white">
+        <table aria-labelledby="villa-heading" class="w-full whitespace-nowrap text-left [&_tbody_tr:hover]:bg-slate-50 [&_td]:border-t [&_td]:border-borde [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 [&_thead]:bg-slate-50 [&_thead]:text-xs [&_thead]:text-secundaria">
             <thead>
                 <tr>
                     <th scope="col">Etapa</th>
@@ -22,7 +24,7 @@
                         <td>{{ $villa->stage }}</td>
                         <td>{{ $villa->block }}</td>
                         <td><a href="{{ route('panel.villas.show', $villa->id) }}">{{ $villa->number }}</a></td>
-                        <td>{{ $villa->registrationStatusLabel() }}</td>
+                        <td><span @class(['badge', 'badge-green' => $villa->has_active_owner, 'badge-amber' => ! $villa->has_active_owner && $villa->has_pending_invitation, 'badge-gray' => ! $villa->has_active_owner && ! $villa->has_pending_invitation])>{{ $villa->registrationStatusLabel() }}</span></td>
                     </tr>
                 @endforeach
             </tbody>
