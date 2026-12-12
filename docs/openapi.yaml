@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Santa Cecilia API
-  version: 0.8.0
+  version: 0.9.0
   description: >-
     REST API for residents. Prefer /api/v1 for new clients. The unversioned
     registration aliases use the same invitation, challenge and request limits.
@@ -50,13 +50,21 @@ paths:
         '503': { description: Published legal documents are not configured. }
   /api/v1/resident-registration/challenge:
     post:
-      summary: Send an email OTP to the invitation's stored address
+      summary: Send an OTP to the invitation's stored email or phone
       description: The OTP expires in five minutes. A new challenge replaces the previous one, no more than once per minute per invitation.
       requestBody:
-        $ref: '#/components/requestBodies/InvitationCode'
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { $ref: '#/components/schemas/InvitationCode' }
+                channel: { type: string, enum: [email, sms], default: email, description: With sms the registration phone must equal the invitation phone. 503 if SMS is not configured. }
       responses:
         '201':
-          description: Email transport accepted the OTP for sending; the invitation remains unused.
+          description: The OTP was handed to the chosen channel; the invitation remains unused.
           content:
             application/json:
               schema:
@@ -70,7 +78,7 @@ paths:
   /api/v1/resident-registration/complete:
     post:
       summary: Create the verified account and use the invitation exactly once
-      description: Uses the email from the invitation, not from the request. Five incorrect OTP attempts exhaust the challenge. No access token is issued by this endpoint.
+      description: Uses the email from the invitation, not from the request. Only the channel that received the OTP is marked verified. Five incorrect OTP attempts exhaust the challenge. No access token is issued by this endpoint.
       requestBody:
         required: true
         content:
@@ -114,7 +122,7 @@ paths:
               type: object
               required: [identifier, password, device_name]
               properties:
-                identifier: { type: string, maxLength: 255, description: Verified email or a phone in Ecuadorian national format or with an international country prefix. Laravel normalizes the phone. }
+                identifier: { type: string, maxLength: 255, description: Email or a phone in Ecuadorian national format or with an international country prefix. Laravel normalizes the phone. }
                 password: { type: string, format: password, maxLength: 72 }
                 device_name: { type: string, maxLength: 100 }
       responses:
@@ -134,17 +142,17 @@ paths:
         '429': { description: Too many requests. }
   /api/v1/auth/password-recovery/challenge:
     post:
-      summary: Request a password recovery code for a verified email
-      description: Always returns an opaque challenge identifier for a syntactically valid email, even if not eligible. Wait at least one minute before requesting again.
+      summary: Request a password recovery code for a verified email or phone
+      description: Always returns an opaque challenge identifier even if the account is not eligible. Send exactly one of email or phone; phone returns 503 if SMS is not configured. Wait at least one minute before requesting again.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [email]
               properties:
                 email: { type: string, format: email, maxLength: 255 }
+                phone: { type: string, maxLength: 64 }
       responses:
         '202':
           description: Request accepted without confirming that mail was sent.
@@ -156,10 +164,11 @@ paths:
                 properties:
                   challenge_id: { type: string, format: uuid }
         '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { description: SMS was requested but is not configured. }
         '429': { description: Too many requests. }
   /api/v1/auth/password-recovery/reset:
     post:
-      summary: Change a resident password using a single-use email code
+      summary: Change a resident password using a single-use code
       description: Codes expire after five minutes; five incorrect attempts exhaust a challenge. No token is issued.
       requestBody:
         required: true

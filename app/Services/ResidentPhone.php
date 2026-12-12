@@ -13,4 +13,10 @@ class ResidentPhone
 
         return preg_match('/^\+[1-9][0-9]{7,14}$/D', $phone) ? $phone : null;
     }
+
+    /** SMS goes only to Ecuadorian mobiles to keep costs bounded. */
+    public static function isEcuadorianMobile(string $normalized): bool
+    {
+        return preg_match('/^\+5939[0-9]{8}$/D', $normalized) === 1;
+    }
 }

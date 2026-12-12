@@ -32,10 +32,10 @@ class ResidentRegistrationController extends Controller
 
     public function challenge(Request $request): JsonResponse
     {
-        $input = $this->validated($request);
+        $input = $this->validated($request, ['channel' => ['sometimes', 'string', Rule::in(['email', 'sms'])]]);
         $this->legalDocuments();
 
-        $id = $this->guardingCode($request, fn () => $this->redemption->startChallenge($input['code']));
+        $id = $this->guardingCode($request, fn () => $this->redemption->startChallenge($input['code'], $input['channel'] ?? 'email'));
 
         return $this->reply(['challenge_id' => $id], 201);
     }
@@ -105,9 +105,10 @@ class ResidentRegistrationController extends Controller
     private function validated(Request $request, array $rules = []): array
     {
         return $request->validate(['code' => ['required', 'string', 'regex:/\A[A-Z0-9]{6}\z/'], ...$rules], [
+            'channel.*' => 'Elige recibir el código por correo o por SMS.',
             'code.*' => 'El código de invitación no es válido o ya no está disponible.',
             'otp.*' => 'El código de verificación no es válido o ha caducado.',
-            'challenge_id.*' => 'La verificación por correo no es válida.',
+            'challenge_id.*' => 'La verificación no es válida.',
             'terms_version.*' => 'Revisa la versión vigente de los términos de uso.',
             'privacy_version.*' => 'Revisa la versión vigente de la política de privacidad.',
             'accept_terms.accepted' => 'Debes aceptar los términos de uso.',

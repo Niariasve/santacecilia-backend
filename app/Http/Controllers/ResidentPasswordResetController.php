@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendSms;
 use App\Models\User;
 use App\Notifications\ResidentPasswordResetCode;
 use App\Policies\ResidentAccess;
+use App\Services\ResidentPhone;
+use App\Services\Sms\SmsSender;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -16,13 +19,26 @@ use Illuminate\Validation\ValidationException;
 
 class ResidentPasswordResetController extends Controller
 {
-    public function challenge(Request $request, ResidentAccess $access): JsonResponse
+    public function challenge(Request $request, ResidentAccess $access, SmsSender $sms): JsonResponse
     {
-        $input = $request->validate(['email' => ['required', 'email', 'max:255']]);
+        $input = $request->validate([
+            'email' => ['required_without:phone', 'prohibits:phone', 'email', 'max:255'],
+            'phone' => ['string', 'max:64'],
+        ]);
+        $bySms = isset($input['phone']);
+        // Checked before any lookup so the answer does not depend on the account.
+        abort_if($bySms && ! $sms->available(), 503, 'El envío de SMS no está disponible.');
         $id = (string) Str::uuid();
-        $delivery = DB::transaction(function () use ($input, $id, $access): ?array {
-            $matches = User::query()->whereRaw('LOWER(email) = ?', [strtolower($input['email'])])
-                ->limit(2)->lockForUpdate()->get();
+        $delivery = DB::transaction(function () use ($input, $id, $access, $bySms): ?array {
+            $phone = $bySms ? ResidentPhone::normalize($input['phone']) : null;
+            if ($bySms && ($phone === null || ! ResidentPhone::isEcuadorianMobile($phone))) {
+                return null;
+            }
+
+            $query = $bySms
+                ? User::query()->where('phone_normalized', $phone)->whereNotNull('phone_verified_at')->whereNull('deactivated_at')
+                : User::query()->whereRaw('LOWER(email) = ?', [strtolower($input['email'])])->whereNotNull('email_verified_at');
+            $matches = $query->limit(2)->lockForUpdate()->get();
             $user = $matches->count() === 1 ? $matches->first() : null;
             if (! $user || ! $access->allows($user)) {
                 return null;
@@ -39,12 +55,16 @@ class ResidentPasswordResetController extends Controller
                 'expires_at' => now()->addMinutes(5), 'failed_attempts' => 0,
             ]);
 
-            return [$user->email, $code];
+            return [$bySms ? $user->phone_normalized : $user->email, $code];
         });
 
         if ($delivery !== null) {
             try {
-                Notification::route('mail', $delivery[0])->notify(new ResidentPasswordResetCode($delivery[1]));
+                if ($bySms) {
+                    SendSms::dispatch($delivery[0], "Santa Cecilia: tu código es {$delivery[1]}. Caduca en 5 minutos.", now()->addMinutes(5)->getTimestamp());
+                } else {
+                    Notification::route('mail', $delivery[0])->notify(new ResidentPasswordResetCode($delivery[1]));
+                }
             } catch (\Exception) {
                 Log::error('Resident password recovery notification could not be queued.');
             }

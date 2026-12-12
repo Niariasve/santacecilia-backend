@@ -3,6 +3,10 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\Sms\DailyLimitedSmsSender;
+use App\Services\Sms\LogSmsSender;
+use App\Services\Sms\SmsSender;
+use App\Services\Sms\UnconfiguredSmsSender;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -14,7 +18,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // A real provider only needs a new case here.
+        $this->app->bind(SmsSender::class, fn () => new DailyLimitedSmsSender(match (config('sms.driver')) {
+            'log' => new LogSmsSender(),
+            default => new UnconfiguredSmsSender(),
+        }));
     }
 
     /**

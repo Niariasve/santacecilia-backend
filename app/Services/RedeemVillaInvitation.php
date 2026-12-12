@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Services\Sms\SmsDeliveryException;
+use App\Services\Sms\SmsLimitException;
+use App\Services\Sms\SmsSender;
 use App\Models\User;
 use App\Models\Villa;
 use App\Models\VillaInvitation;
@@ -16,6 +19,10 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class RedeemVillaInvitation
 {
+    public function __construct(private readonly SmsSender $sms)
+    {
+    }
+
     private const MAX_ATTEMPTS = 5;
 
     /** @return array{name: string, phone: string, email: string, villa: array{stage: string, block: string, number: string}} */
@@ -32,10 +39,20 @@ class RedeemVillaInvitation
         ];
     }
 
-    public function startChallenge(string $code): string
+    public function startChallenge(string $code, string $channel = 'email'): string
     {
-        [$id, $email, $otp] = DB::transaction(function () use ($code): array {
+        [$id, $destination, $otp] = DB::transaction(function () use ($code, $channel): array {
             $invitation = $this->pendingInvitation($code, lock: true);
+            $destination = $invitation->email;
+
+            if ($channel === 'sms') {
+                abort_unless($this->sms->available(), 503, 'El envío de SMS no está disponible.');
+                $destination = ResidentPhone::normalize($invitation->phone);
+                if ($destination === null || ! ResidentPhone::isEcuadorianMobile($destination)) {
+                    throw ValidationException::withMessages(['channel' => 'El teléfono registrado no admite SMS. Usa el correo.']);
+                }
+            }
+
             $now = now();
             $existing = DB::table('resident_registration_challenges')->where('villa_invitation_id', $invitation->id);
 
@@ -47,18 +64,25 @@ class RedeemVillaInvitation
             $otp = sprintf('%06d', random_int(0, 999999));
             DB::table('resident_registration_challenges')->updateOrInsert(['villa_invitation_id' => $invitation->id], [
                 'id' => $id,
+                'channel' => $channel,
                 'code_hash' => $this->otpHash($id, $otp),
                 'created_at' => $now,
                 'expires_at' => $now->copy()->addMinutes(5),
                 'failed_attempts' => 0,
             ]);
 
-            return [$id, $invitation->email, $otp];
+            return [$id, $destination, $otp];
         }, 3);
 
         try {
-            Notification::route('mail', $email)->notifyNow(new ResidentRegistrationCode($otp));
-        } catch (TransportExceptionInterface) {
+            if ($channel === 'sms') {
+                $this->sms->send($destination, "Santa Cecilia: tu código es {$otp}. Caduca en 5 minutos.");
+            } else {
+                Notification::route('mail', $destination)->notifyNow(new ResidentRegistrationCode($otp));
+            }
+        } catch (SmsLimitException) {
+            abort(429, 'Se alcanzó el límite diario de SMS. Usa el correo.');
+        } catch (TransportExceptionInterface|SmsDeliveryException) {
             abort(503, 'No se pudo confirmar el envío. Vuelve a intentarlo en un minuto.');
         }
 
@@ -87,6 +111,11 @@ class RedeemVillaInvitation
                     return false;
                 }
 
+                $bySms = $stored->channel === 'sms';
+                if ($bySms && $input['phone_normalized'] !== ResidentPhone::normalize($invitation->phone)) {
+                    throw ValidationException::withMessages(['phone' => 'Usa el teléfono que recibió el código.']);
+                }
+
                 $user = new User();
                 $user->forceFill([
                     'name' => $input['name'],
@@ -95,7 +124,8 @@ class RedeemVillaInvitation
                     'phone' => $input['phone'],
                     'phone_normalized' => $input['phone_normalized'],
                     'password' => Hash::make($input['password']),
-                    'email_verified_at' => now(),
+                    'email_verified_at' => $bySms ? null : now(),
+                    'phone_verified_at' => $bySms ? now() : null,
                 ])->save();
 
                 $now = now();
