@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ResidentLoginController;
 use App\Http\Controllers\ResidentMobileController;
+use App\Http\Controllers\ResidentPagoController;
 use App\Http\Controllers\ResidentPasswordResetController;
 use App\Http\Controllers\ResidentProfileController;
 use App\Http\Controllers\ResidentPublicacionController;
@@ -61,6 +62,11 @@ Route::prefix('v1')->group(function () use ($registrationRoutes): void {
             ->where('reclamo', '[0-9]{1,18}')->middleware('throttle:10,1,resident-claim-message');
         Route::post('/reclamos/{reclamo}/calificacion', [ResidentReclamoController::class, 'rate'])
             ->where('reclamo', '[0-9]{1,18}')->middleware('throttle:10,1,resident-claim-rating');
+        Route::get('/villas/{villa}/estado-cuenta', [ResidentPagoController::class, 'account'])->where('villa', '[0-9]{1,18}');
+        Route::get('/cuentas-bancarias', [ResidentPagoController::class, 'bankAccounts']);
+        Route::post('/pagos', [ResidentPagoController::class, 'store'])->middleware('throttle:10,1,resident-payment');
+        Route::get('/pagos/{pago}', [ResidentPagoController::class, 'show'])->where('pago', '[0-9]{1,18}');
+        Route::get('/cargos/{cargo}/factura', [ResidentPagoController::class, 'invoice'])->where('cargo', '[0-9]{1,18}');
         Route::post('/auth/logout', [ResidentMobileController::class, 'logout']);
     });
 });
