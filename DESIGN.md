@@ -1,26 +1,33 @@
 # Santa Cecilia — Diseño del panel web
 
-El panel de fase 1 es el espacio de trabajo de administración y contabilidad. Este documento propone una base visual para Laravel; no define requisitos nuevos, no elige un framework y no declara pantallas implementadas. La [referencia móvil](docs/contexto/DESIGN.md) permanece intacta.
+El panel de fase 1 es la herramienta de trabajo de administración y contabilidad, usada sobre todo en escritorio. El aspecto es profesional y sobrio: prioriza leer, comparar y actuar sobre muchos registros. No define requisitos nuevos. La [referencia móvil](docs/contexto/DESIGN.md) es del residente y no dicta formas ni navegación del panel.
 
-## Identidad compartida, navegación distinta
+## Identidad
 
-| Referencia móvil | Aplicación en el panel |
+Se comparte la marca con la app (verde ceibo y ocre), no su estilo.
+
+| Elemento | Valor y uso |
 |---|---|
-| Verde ceibo `#1F5F5B` | Acción primaria e indicador activo. No usar como fondo dominante. |
-| Ocre puerta `#E0A93B` | Acento para pendientes o acciones en curso. Usar texto oscuro y verificar el contraste de cada combinación. |
-| Papel `#F6F5F1`, blanco `#FFFFFF` y tinta `#1B2727` | Superficies, agrupación y texto. Separar por espacio y bordes antes de añadir sombras. |
-| Estados marcados con texto | Mostrar los nombres del glosario; color e icono son refuerzos, nunca la única señal. |
+| Verde ceibo `#1F5F5B` | Acción primaria, enlaces y foco. |
+| Barra lateral `#14201F` | Navegación fija; texto claro y sección actual resaltada. |
+| Fondo `#F4F5F6`, superficie `#FFFFFF` | Área de trabajo y contenedores. |
+| Tinta `#1B2727`, secundaria `#55615F` | Texto principal y de apoyo. |
+| Borde `#DDE1E3` | Separar con borde de 1 px; sombras mínimas. |
+| Ocre `#E0A93B` | Solo para pendientes o acciones en curso. |
 
-No trasladar la barra inferior, tamaños fijos de teléfono, sombras flotantes ni navegación propia de iOS. Usar tipografía del sistema, foco visible, formularios con etiquetas y controles operables con teclado. Verificar zoom y contraste en las pantallas reales; esta guía no certifica accesibilidad.
+## Forma y densidad
 
-## Patrones de trabajo
+- Tipografía del sistema, base de 14 px; título de página de 20 px semibold.
+- Radios de 6 px en controles y 8 px en contenedores. Sin cápsulas salvo las etiquetas de estado.
+- Controles de 36 px de alto; filas de tabla compactas.
+- Sin ilustraciones ni adornos.
 
-- **Navegación por rol:** agrupar por tareas autorizadas, no por tablas. El menú no sustituye las Policies. El contador consulta cargos y gestiona facturas; no valida pagos.
-- **Listados:** título, acción principal, búsqueda y filtros si la HU los requiere. Usar tablas semánticas; conservar filtros al abrir un detalle y diferenciar «sin registros» de «sin coincidencias».
-- **Detalle:** identificación de la villa, estado textual y acciones permitidas. Separar historial de edición y no mostrar documentos o datos que el rol no necesita.
-- **Formularios y decisiones:** indicar requisitos y errores junto al campo; preservar entradas no sensibles cuando haya validación fallida. En acciones de impacto, explicar qué cambia y solicitar motivo cuando el RF lo exija. Confirmar éxito solo tras la respuesta del servidor.
-- **Responsive:** priorizar identificación, estado y acción en ancho reducido. Usar desplazamiento horizontal contenido si una tabla realmente lo requiere; no ocultar información esencial.
+## Patrones
 
-## Límites y primera aplicación
-
-El patrón inicial es **listado de villas → detalle → alta individual**, una vez disponible la autorización del panel. Usar [HU-US-07, RF-US-01 y RF-US-14](docs/contexto/HU.md) para definir comportamientos; este diseño no adelanta invitaciones, titularidad, importación CSV ni el contrato de Flutter. Revisar los estados vacío, error, duplicado, éxito y acceso denegado cuando el flujo sea implementado.
+- **Estructura:** barra lateral por rol y área de trabajo. Cada página abre con título y, a la derecha, su acción principal.
+- **Listados:** tabla semántica dentro de un contenedor con borde, encabezado gris y resaltado de fila al pasar el cursor. Buscar y filtrar cuando la HU lo pida; distinguir «sin registros» de «sin coincidencias».
+- **Estados:** siempre texto del glosario en etiqueta. Ocre: activo o pendiente; gris: cerrado o sin iniciar; verde: completado.
+- **Formularios:** una columna de ancho acotado, etiquetas visibles, errores junto al campo y acción primaria al final.
+- **Detalle:** datos en pares etiqueta y valor; acciones permitidas junto al título o al pie.
+- **Responsive:** en ancho reducido la barra pasa arriba y las tablas se desplazan en horizontal.
+- **Accesibilidad:** foco visible, operación con teclado y contraste verificado en pantallas reales. Esta guía no certifica accesibilidad.
