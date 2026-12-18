@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ResidentLoginController;
 use App\Http\Controllers\ResidentMobileController;
+use App\Http\Controllers\ResidentNotificacionController;
 use App\Http\Controllers\ResidentPagoController;
 use App\Http\Controllers\ResidentPasswordResetController;
 use App\Http\Controllers\ResidentPrivacidadController;
@@ -70,6 +71,11 @@ Route::prefix('v1')->group(function () use ($registrationRoutes): void {
         Route::post('/pagos', [ResidentPagoController::class, 'store'])->middleware('throttle:10,1,resident-payment');
         Route::get('/pagos/{pago}', [ResidentPagoController::class, 'show'])->where('pago', '[0-9]{1,18}');
         Route::get('/cargos/{cargo}/factura', [ResidentPagoController::class, 'invoice'])->where('cargo', '[0-9]{1,18}');
+        Route::get('/notificaciones', [ResidentNotificacionController::class, 'index']);
+        Route::post('/notificaciones/leidas', [ResidentNotificacionController::class, 'readAll'])
+            ->middleware('throttle:30,1,resident-notification-read');
+        Route::post('/notificaciones/{notificacion}/leida', [ResidentNotificacionController::class, 'read'])
+            ->where('notificacion', '[0-9]{1,18}')->middleware('throttle:60,1,resident-notification-read');
         Route::post('/auth/logout', [ResidentMobileController::class, 'logout']);
     });
 });

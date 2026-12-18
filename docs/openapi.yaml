@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Santa Cecilia API
-  version: 0.16.0
+  version: 0.17.0
   description: >-
     REST API for residents. Prefer /api/v1 for new clients. The unversioned
     registration aliases use the same invitation, challenge and request limits.
@@ -407,6 +407,75 @@ paths:
                       claims: { type: array, items: { type: object } }
                       payments: { type: array, items: { type: object } }
                       publications: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '429': { description: Too many requests. }
+  /api/v1/notificaciones:
+    get:
+      summary: Notification center (newest first, 20 per page)
+      description: >-
+        History of the resident's notices (HU-NT-03). Each one names the villa it concerns, when it applies, and
+        the item to open in destino. Push delivery is not part of this operation.
+      security:
+        - ResidentBearer: []
+      parameters:
+        - { name: categoria, in: query, schema: { type: string, enum: [reclamo, pago, factura, publicacion] } }
+        - { name: solo_no_leidas, in: query, schema: { type: boolean } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Notificacion' } }
+                  meta:
+                    type: object
+                    required: [pagina, ultima_pagina, total, no_leidas]
+                    properties:
+                      pagina: { type: integer }
+                      ultima_pagina: { type: integer }
+                      total: { type: integer }
+                      no_leidas: { type: integer, description: Unread notices of the resident, whatever the filter. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/v1/notificaciones/{notificacion}/leida:
+    post:
+      summary: Mark one notification as read
+      description: Idempotent; the first reading time is kept.
+      security:
+        - ResidentBearer: []
+      parameters:
+        - { name: notificacion, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: The notification.
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/Notificacion' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '404': { description: The notification does not belong to the resident. }
+        '429': { description: Too many requests. }
+  /api/v1/notificaciones/leidas:
+    post:
+      summary: Mark all notifications as read
+      security:
+        - ResidentBearer: []
+      responses:
+        '200':
+          description: The counter is back to zero.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object, required: [no_leidas], properties: { no_leidas: { type: integer } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/ResidentAccessDenied' }
         '429': { description: Too many requests. }
@@ -924,6 +993,32 @@ components:
                   type: array
                   items: { type: string }
   schemas:
+    Notificacion:
+      type: object
+      required: [id, categoria, titulo, mensaje, villa, destino, creado_en, leida]
+      properties:
+        id: { type: integer }
+        categoria: { type: string, enum: [reclamo, pago, factura, publicacion] }
+        titulo: { type: string }
+        mensaje: { type: string }
+        villa:
+          type: object
+          nullable: true
+          description: The villa a claim, payment or invoice notice concerns; null for publications.
+          properties:
+            id: { type: integer }
+            stage: { type: string }
+            block: { type: string }
+            number: { type: string }
+        destino:
+          type: object
+          nullable: true
+          description: The item to open. tipo is reclamo, pago, cargo (account statement of villa) or publicacion.
+          properties:
+            tipo: { type: string, enum: [reclamo, pago, cargo, publicacion] }
+            id: { type: integer }
+        creado_en: { type: string, format: date-time }
+        leida: { type: boolean }
     Cargo:
       type: object
       required: [id, tipo, concepto, periodo, valor, vence_en, estado, pagada_en, factura]
