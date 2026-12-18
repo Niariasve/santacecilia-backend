@@ -63,3 +63,18 @@ Ver [decisiones](decisiones/007-pagos.md).
 | Detalle del pago | Imagen local. | `GET /api/v1/pagos/{id}`; `comprobante` es un enlace que vence en 5 minutos. |
 | Factura | La dibuja con subtotal, IVA y autorización. | `GET /api/v1/cargos/{id}/factura` y mostrar `pdf_url` con un visor de PDF; `xml_url` puede venir vacío. |
 | Errores | Textos propios. | Mostrar el mensaje de la API. |
+
+## Sesión, villas y notificaciones
+
+Ver [decisiones de notificaciones](decisiones/009-notificaciones.md).
+
+| Pantalla o flujo | Hoy en el front | Corrección |
+|---|---|---|
+| Inicio de sesión | Espera una `Sesion` con nombre y villas. | El login devuelve solo el token; llamar después a `GET /api/v1/me` y `GET /api/v1/villas`. |
+| Modelo `Villa` | No tiene `id`; etapa, manzana y número son `int`. | Agregar `id` (se envía como `villa_id` o en la ruta) y guardar `stage`, `block` y `number` como `String` para conservar los ceros iniciales. |
+| Centro de notificaciones: listado | Recibe todas las notificaciones. | La API pagina de 20 en 20 (`page`, `meta`), filtra con `categoria` y `solo_no_leidas`, y trae el contador en `meta.no_leidas`. |
+| Centro de notificaciones: destino | Elige la pantalla según el tipo. | Usar `destino.tipo` y `destino.id`: una notificación `pago` puede llevar a un `pago` o a un `cargo`. |
+| Centro de notificaciones: respuesta a un comentario | Usa el tipo `respuesta` y destaca `comentarioId`. | Llega como `publicacion`, sin el id del comentario: abrir la publicación sin destacar el comentario. |
+| Centro de notificaciones: alerta | `esAlerta` cambia el icono y el color. | La API no lo indica; usar el estilo normal de publicación. |
+| Día de generación | Muestra `configuracion.diaGeneracion`. | Obtener el día de `proximo_cargo.se_genera_en`. |
+| Solicitud de datos personales | El tipo se llama `correccion`. | Enviar `rectificacion`. `detail` es obligatorio salvo en `acceso`. |
