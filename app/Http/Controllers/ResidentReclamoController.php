@@ -7,6 +7,7 @@ use App\Models\Reclamo;
 use App\Policies\ResidentAccess;
 use App\Services\Bitacora;
 use App\Services\CrearReclamo;
+use App\Services\Notificaciones;
 use App\Services\VistaReclamo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ class ResidentReclamoController extends Controller
         private readonly VistaReclamo $vista,
         private readonly ResidentAccess $access,
         private readonly Bitacora $bitacora,
+        private readonly Notificaciones $notificaciones,
     ) {
     }
 
@@ -117,6 +119,7 @@ class ResidentReclamoController extends Controller
             ]);
             // The message itself is immutable; the trail only points to it.
             $this->bitacora->registrar($request->user()->id, 'reclamo.mensaje', 'reclamo', $model->id, nuevo: ['mensaje_id' => $mensaje]);
+            $this->notificaciones->avisarAdministracion("Mensaje nuevo en el reclamo #{$model->id}", $input['texto'], $model);
 
             return $model;
         });

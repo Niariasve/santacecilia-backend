@@ -142,6 +142,40 @@ class NotificacionesEventosTest extends PagosTestCase
         ]);
     }
 
+    /** HU-NT-02 · RF-NT-03, RF-NT-09. */
+    public function test_a_new_claim_and_a_resident_message_notify_every_active_administrator(): void
+    {
+        $second = User::factory()->create();
+        $gone = User::factory()->create(['deactivated_at' => now()]);
+        $accountant = User::factory()->create();
+        DB::table('user_roles')->insert([
+            ['user_id' => $second->id, 'role' => 'administrator'],
+            ['user_id' => $gone->id, 'role' => 'administrator'],
+            ['user_id' => $accountant->id, 'role' => 'accountant'],
+        ]);
+        $id = $this->postJson('/api/v1/reclamos', [
+            'villa_id' => $this->villa->id,
+            'categoria_id' => DB::table('categorias_reclamo')->where('clave', 'agua')->value('id'),
+            'asunto' => 'Fuga de agua', 'descripcion' => 'Sale agua.', 'en_area_comun' => false,
+        ])->assertCreated()->json('data.numero');
+        $this->postJson("/api/v1/reclamos/{$id}/mensajes", ['texto' => 'Sigue goteando.'])->assertCreated();
+
+        foreach ([$this->admin, $second] as $administrator) {
+            $this->assertSame(
+                [
+                    ['reclamo', "Nuevo reclamo #{$id}", 'Fuga de agua', $this->villa->id, 'reclamo', $id],
+                    ['reclamo', "Mensaje nuevo en el reclamo #{$id}", 'Sigue goteando.', $this->villa->id, 'reclamo', $id],
+                ],
+                $this->notices($administrator)->map(fn (object $n): array => [
+                    $n->categoria, $n->titulo, $n->mensaje, $n->villa_id, $n->objeto_tipo, $n->objeto_id,
+                ])->all(),
+            );
+        }
+        $this->assertCount(0, $this->notices($gone));
+        $this->assertCount(0, $this->notices($accountant));
+        $this->assertCount(0, $this->notices($this->resident));
+    }
+
     /** SQLite ignores column lengths; PostgreSQL would roll the whole action back. */
     public function test_long_texts_are_cut_to_the_column_sizes(): void
     {

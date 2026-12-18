@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 
 class CrearReclamo
 {
-    public function __construct(private readonly Bitacora $bitacora)
+    public function __construct(private readonly Bitacora $bitacora, private readonly Notificaciones $notificaciones)
     {
     }
 
@@ -48,6 +48,7 @@ class CrearReclamo
                 $this->bitacora->registrar($residente->id, 'reclamo.creado', 'reclamo', $reclamo->id, nuevo: [
                     'estado' => $reclamo->estado, 'categoria_id' => $categoria->id, 'villa_id' => $reclamo->villa_id,
                 ]);
+                $this->notificaciones->avisarAdministracion("Nuevo reclamo #{$reclamo->id}", $reclamo->asunto, $reclamo);
 
                 return $reclamo;
             });

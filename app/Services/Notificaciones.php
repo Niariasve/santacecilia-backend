@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Cargo;
 use App\Models\Factura;
 use App\Models\Publicacion;
+use App\Models\Reclamo;
 use App\Models\User;
 use App\Models\Villa;
 use App\Notifications\ConvocatoriaPublicada;
@@ -171,6 +172,16 @@ class Notificaciones
             ->whereIn('id', DB::table('villa_ownerships')->whereNull('ended_at')->select('user_id'))
             ->whereNotIn('id', DB::table('user_roles')->select('user_id'))
             ->pluck('id')->all();
+    }
+
+    /** Claim notices for the panel (RF-NT-03, RF-NT-09): every active administrator. */
+    public function avisarAdministracion(string $titulo, string $mensaje, Reclamo $reclamo): void
+    {
+        $administradores = DB::table('users')->whereNull('deactivated_at')
+            ->whereIn('id', DB::table('user_roles')->where('role', 'administrator')->select('user_id'))
+            ->pluck('id')->all();
+
+        $this->avisar($administradores, 'reclamo', $titulo, $mensaje, $reclamo->villa_id, 'reclamo', $reclamo->id);
     }
 
     public function noLeidas(int $userId): int
