@@ -1,0 +1,23 @@
+# 009 — Centro de notificaciones
+
+Estado: implementado en la API (HU-NT-01, HU-NT-03; RF-NT-01, RF-NT-04, RF-NT-09, RF-NT-10, RF-NT-11). El envío push y el correo quedan pendientes.
+
+| Tema | Decisión |
+| --- | --- |
+| Alcance | Historial dentro de la app: `GET /api/v1/notificaciones`, `POST /notificaciones/{id}/leida` y `POST /notificaciones/leidas`. Páginas de 20; `meta.no_leidas` cuenta todas las no leídas, sin importar el filtro. |
+| Categorías | `reclamo`, `pago`, `factura` y `publicacion`. Las cuotas especiales cuentan como `pago`. |
+| Villa | Los avisos de reclamos, pagos y facturas indican la villa (RF-NT-01); los de publicaciones no. |
+| Destino | `destino` trae `tipo` (`reclamo`, `pago`, `cargo` o `publicacion`) e `id`. Para `cargo`, abrir el estado de cuenta de la villa indicada. |
+| Quién avisa | Reclamo: cada cambio de estado y cada mensaje de la administración. Pago: aprobado o rechazado, con el motivo. Factura: cargada o reemplazada. Cuota especial: villas elegidas. Comentario: respuesta de la administración. |
+| Titular nuevo | Factura y cuota especial avisan solo a quien puede ver el cargo (regla de la [002](002-reglas-operativas-fase-1.md)). |
+| Publicaciones | Se anuncian a todos los residentes una sola vez, cuando son visibles. Las programadas las anuncia `php artisan notificaciones:publicaciones`, programado cada minuto. Una retirada o vencida antes de su hora no se anuncia. Las ya existentes no se anunciaron al migrar. |
+| Atomicidad | El aviso se guarda en la misma transacción que el cambio: si este falla, no queda aviso. |
+| Lectura | Idempotente: conserva la primera hora de lectura. Una notificación ajena responde `404`. |
+| Esquema | Tabla `notificaciones` y columna `publicaciones.notificada_en`, autorizadas el 2026-12-17. |
+
+## Pendiente
+
+- Push con FCM (RF-NT-01): requiere dependencia y credenciales; no se tocó.
+- Correo con el PDF de la factura y correo de convocatorias (RF-NT-07).
+- Recordatorios y aviso de mora (RF-AL-11, RF-AL-29) y avisos a la administración (RF-NT-03, RF-NT-09, panel).
+- Desvinculación y desactivación de cuenta no generan aviso: esos flujos siguen diferidos.

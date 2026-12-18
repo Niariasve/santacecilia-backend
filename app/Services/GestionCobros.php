@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /** What the administration does with charges and payments. The panel will call these. */
@@ -20,8 +21,11 @@ class GestionCobros
 
     private const VALOR = ['required', 'integer', 'between:1,100000000'];
 
-    public function __construct(private readonly Alicuotas $alicuotas, private readonly Bitacora $bitacora)
-    {
+    public function __construct(
+        private readonly Alicuotas $alicuotas,
+        private readonly Bitacora $bitacora,
+        private readonly Notificaciones $notificaciones,
+    ) {
     }
 
     public function aprobar(User $actor, Pago $pago): void
@@ -92,6 +96,15 @@ class GestionCobros
                     'vence_en' => $vence, 'estado' => Cargo::PENDIENTE,
                 ]);
                 $this->auditarCargo($actor, $cargo, 'cargo.cuota_especial');
+                $this->notificaciones->avisar(
+                    $this->notificaciones->propietariosDe($cargo),
+                    'pago',
+                    'Nueva cuota especial: '.trim($concepto),
+                    'Vence el '.$vence->copy()->setTimezone(Alicuotas::ZONA)->format('d/m/Y').'. Revisa tu estado de cuenta.',
+                    $villaId,
+                    'cargo',
+                    $cargo->id,
+                );
             }
         });
     }
@@ -243,6 +256,15 @@ class GestionCobros
                 $actual->id,
                 ['estado' => Pago::EN_REVISION],
                 array_filter(['estado' => $estado, 'motivo' => $motivo])
+            );
+            $this->notificaciones->avisar(
+                $actual->user_id,
+                'pago',
+                $estado === Pago::APROBADO ? 'Tu pago fue aprobado' : 'Tu pago fue rechazado',
+                $motivo === null ? 'Tus alícuotas pasaron a Pagada.' : Str::limit($motivo, 255),
+                $actual->villa_id,
+                'pago',
+                $actual->id,
             );
         });
     }

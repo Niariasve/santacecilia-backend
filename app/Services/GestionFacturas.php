@@ -24,7 +24,7 @@ class GestionFacturas
 
     private const XML_ERROR = 'No pudimos leer el XML. Sube el que entrega el SRI.';
 
-    public function __construct(private readonly Bitacora $bitacora)
+    public function __construct(private readonly Bitacora $bitacora, private readonly Notificaciones $notificaciones)
     {
     }
 
@@ -86,6 +86,16 @@ class GestionFacturas
                     $factura->id,
                     $anterior,
                     $factura->only(['numero', 'ruta_pdf', 'ruta_xml'])
+                );
+                $cargo->refresh();
+                $this->notificaciones->avisar(
+                    $this->notificaciones->propietariosDe($cargo),
+                    'factura',
+                    $anterior === null ? 'Tu factura ya está disponible' : 'Actualizamos tu factura',
+                    'Puedes ver y descargar la factura de '.$cargo->nombre().'.',
+                    $cargo->villa_id,
+                    'cargo',
+                    $cargo->id,
                 );
 
                 return $factura;

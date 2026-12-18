@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -26,7 +27,7 @@ class GestionReclamos
 
     private const ZONA = 'America/Guayaquil';
 
-    public function __construct(private readonly Bitacora $bitacora)
+    public function __construct(private readonly Bitacora $bitacora, private readonly Notificaciones $notificaciones)
     {
     }
 
@@ -128,6 +129,15 @@ class GestionReclamos
                 'reclamo_id' => $actual->id, 'user_id' => $actor->id, 'de_administracion' => true, 'texto' => $texto, 'creado_en' => now(),
             ]);
             $this->bitacora->registrar($actor->id, 'reclamo.respondido', 'reclamo', $actual->id, nuevo: ['texto' => $texto]);
+            $this->notificaciones->avisar(
+                $actual->user_id,
+                'reclamo',
+                "Nuevo mensaje en tu reclamo #{$actual->id}",
+                Str::limit($texto, 255),
+                $actual->villa_id,
+                'reclamo',
+                $actual->id,
+            );
         });
     }
 
@@ -306,6 +316,15 @@ class GestionReclamos
             $reclamo->id,
             ['estado' => $anterior],
             ['estado' => $hacia, ...array_filter(['detalle' => $detalle]), ...$extra]
+        );
+        $this->notificaciones->avisar(
+            $reclamo->user_id,
+            'reclamo',
+            "Tu reclamo #{$reclamo->id} está en «{$hacia}»",
+            Str::limit($extra['respuesta'] ?? $detalle ?? 'Revisa el avance en la línea de tiempo de tu reclamo.', 255),
+            $reclamo->villa_id,
+            'reclamo',
+            $reclamo->id,
         );
     }
 }

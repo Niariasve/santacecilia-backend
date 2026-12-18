@@ -13,6 +13,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -24,7 +25,7 @@ class GestionPublicaciones
 {
     use ExigeAdministrador;
 
-    public function __construct(private readonly Bitacora $bitacora)
+    public function __construct(private readonly Bitacora $bitacora, private readonly Notificaciones $notificaciones)
     {
     }
 
@@ -40,6 +41,8 @@ class GestionPublicaciones
                 $publicacion = Publicacion::query()->create(['autor_id' => $actor->id, 'publicar_en' => now(), ...$datos]);
                 $this->attachImages($publicacion, $rutas);
                 $this->bitacora->registrar($actor->id, 'publicacion.creada', 'publicacion', $publicacion->id, nuevo: $this->snapshot($publicacion));
+                // A scheduled publication is announced by notificaciones:publicaciones when it becomes visible.
+                $this->notificaciones->anunciarPublicaciones();
 
                 return $publicacion;
             });
@@ -117,6 +120,15 @@ class GestionPublicaciones
                 'texto' => $texto, 'creado_en' => now(),
             ]);
             $this->bitacora->registrar($actor->id, 'comentario.respondido', 'comentario', $respuesta->id, nuevo: ['texto' => $texto]);
+            $this->notificaciones->avisar(
+                $comentario->user_id,
+                'publicacion',
+                'La administración respondió tu comentario',
+                Str::limit($texto, 255),
+                null,
+                'publicacion',
+                $publicacion->id,
+            );
 
             return $respuesta;
         });

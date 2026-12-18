@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Inspiring;
 use App\Services\Alicuotas;
+use App\Services\Notificaciones;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -15,3 +16,10 @@ Artisan::command('alicuotas:generar', function (Alicuotas $alicuotas) {
 
 // Hourly so a missed run or a new setting is picked up the same day.
 Schedule::command('alicuotas:generar')->hourly()->withoutOverlapping();
+
+Artisan::command('notificaciones:publicaciones', function (Notificaciones $notificaciones) {
+    $this->info("Publicaciones anunciadas: {$notificaciones->anunciarPublicaciones()}");
+})->purpose('Announce the publications that became visible');
+
+// Every minute so a scheduled publication is announced when its time comes.
+Schedule::command('notificaciones:publicaciones')->everyMinute()->withoutOverlapping();
