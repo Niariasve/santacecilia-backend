@@ -9,7 +9,9 @@ El [contrato OpenAPI](openapi.yaml) describe lo que realmente implementa Laravel
 | `POST /api/v1/auth/login` | Implementado. Acepta correo o teléfono, con al menos uno de los dos verificado, y emite un token por dispositivo. |
 | Recuperación por OTP | Implementada. Usa el correo verificado o, con SMS configurado, el teléfono verificado. |
 | Desactivación y revocación de todos los dispositivos | Pendientes. |
-| Edición de perfil, asociación de villas, publicaciones, reclamos, pagos, facturas, notificaciones y privacidad | Pendientes. No deducir rutas ni datos de los servicios simulados. |
+| Edición de perfil, asociación de villas, publicaciones, reclamos, pagos y facturas | Implementadas; ver [OpenAPI](openapi.yaml). |
+| `POST /api/v1/me/data-requests`, `GET /api/v1/me/data-export` | Implementadas: solicitud por correo a la administración y copia JSON de los datos personales. Ver la [decisión 008](decisiones/008-privacidad.md). |
+| Notificaciones (centro e historial) | Pendientes. No deducir rutas ni datos de los servicios simulados. |
 
 ## Probar el registro
 

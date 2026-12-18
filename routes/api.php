@@ -4,6 +4,7 @@ use App\Http\Controllers\ResidentLoginController;
 use App\Http\Controllers\ResidentMobileController;
 use App\Http\Controllers\ResidentPagoController;
 use App\Http\Controllers\ResidentPasswordResetController;
+use App\Http\Controllers\ResidentPrivacidadController;
 use App\Http\Controllers\ResidentProfileController;
 use App\Http\Controllers\ResidentPublicacionController;
 use App\Http\Controllers\ResidentReclamoController;
@@ -39,6 +40,8 @@ Route::prefix('v1')->group(function () use ($registrationRoutes): void {
             ->whereUuid('challenge')->middleware('throttle:10,1,resident-contact-verify');
         Route::post('/me/photo', [ResidentProfileController::class, 'storePhoto'])->middleware('throttle:10,1,resident-photo');
         Route::delete('/me/photo', [ResidentProfileController::class, 'destroyPhoto']);
+        Route::post('/me/data-requests', [ResidentPrivacidadController::class, 'request'])->middleware('throttle:5,1,resident-data-request');
+        Route::get('/me/data-export', [ResidentPrivacidadController::class, 'export'])->middleware('throttle:5,1,resident-data-export');
         Route::get('/villas', [ResidentMobileController::class, 'villas']);
         Route::post('/villas', [ResidentMobileController::class, 'associateVilla'])
             ->middleware('throttle:10,1,resident-villa-association');
