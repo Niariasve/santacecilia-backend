@@ -139,10 +139,11 @@ class GestionCobros
     public function configurar(User $actor, array $ajustes): void
     {
         $this->exigirAdministrador($actor);
-        $claves = ['alicuota_valor', 'dia_generacion', 'dia_vencimiento', 'plazo_validacion_horas'];
+        $claves = ['alicuota_valor', 'dia_generacion', 'dia_vencimiento', 'plazo_validacion_horas', 'dias_recordatorio'];
         $nuevos = array_intersect_key($ajustes, array_flip($claves));
         $actuales = DB::table('configuraciones')->whereIn('clave', $claves)->pluck('valor', 'clave')->map(fn (mixed $valor): int => (int) $valor)->all();
-        $this->validar([...$actuales, ...$nuevos], [
+        $this->validar([...['dias_recordatorio' => Alicuotas::DIAS_RECORDATORIO], ...$actuales, ...$nuevos], [
+            'dias_recordatorio' => ['required', 'integer', 'between:1,14'],
             'alicuota_valor' => self::VALOR,
             'dia_generacion' => ['required', 'integer', 'between:1,28'],
             'dia_vencimiento' => ['required', 'integer', 'between:1,28', 'gte:dia_generacion'],
@@ -152,11 +153,12 @@ class GestionCobros
             'dia_generacion.*' => 'Elige un día de generación entre 1 y 28.',
             'dia_vencimiento.*' => 'El vencimiento va del 1 al 28 y no puede ser antes de la generación.',
             'plazo_validacion_horas.*' => 'Escribe el plazo en horas, de 1 a 720.',
+            'dias_recordatorio.*' => 'Escribe cuántos días antes del vencimiento se recuerda el pago, de 1 a 14.',
         ]);
 
         DB::transaction(function () use ($actor, $nuevos, $actuales): void {
             foreach ($nuevos as $clave => $valor) {
-                DB::table('configuraciones')->where('clave', $clave)->update(['valor' => (string) $valor]);
+                DB::table('configuraciones')->updateOrInsert(['clave' => $clave], ['valor' => (string) $valor]);
             }
             $this->bitacora->registrar($actor->id, 'configuracion.cambiada', 'configuracion', 0, array_intersect_key($actuales, $nuevos), $nuevos);
         });

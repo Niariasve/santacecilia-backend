@@ -12,9 +12,17 @@ class Alicuotas
 {
     public const ZONA = 'America/Guayaquil';
 
+    public const DIAS_RECORDATORIO = 3;
+
     public function ajuste(string $clave): int
     {
         return (int) DB::table('configuraciones')->where('clave', $clave)->value('valor');
+    }
+
+    /** Days before the due date when the reminder goes out (RF-AL-11). The setting is optional. */
+    public function diasRecordatorio(): int
+    {
+        return (int) (DB::table('configuraciones')->where('clave', 'dias_recordatorio')->value('valor') ?? self::DIAS_RECORDATORIO);
     }
 
     public function valorDe(int $villaId): int

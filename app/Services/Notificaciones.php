@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Cargo;
 use App\Models\Publicacion;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -12,6 +13,10 @@ use Illuminate\Support\Str;
 class Notificaciones
 {
     public const CATEGORIAS = ['reclamo', 'pago', 'factura', 'publicacion'];
+
+    private const RECORDATORIO = 'Recordatorio de pago';
+
+    private const MORA = 'Alícuota vencida';
 
     /**
      * Records one notification for each user. Meant to run inside the transaction
@@ -74,6 +79,51 @@ class Notificaciones
 
             return $pendientes->count();
         });
+    }
+
+    /**
+     * Payment reminder before the due date and one late notice afterwards, once per
+     * charge, to the owners who can see it (RF-AL-11). Charges under review or paid
+     * are left alone. Returns how many charges were announced.
+     */
+    public function recordarPagos(): int
+    {
+        $dias = app(Alicuotas::class)->diasRecordatorio();
+        $proximos = Cargo::query()->where('estado', Cargo::PENDIENTE)
+            ->where('vence_en', '>', now())->where('vence_en', '<=', now()->addDays($dias));
+        // A pending charge past its due date is overdue even before the hourly run stores it.
+        $vencidos = Cargo::query()->where(fn ($query) => $query->where('estado', Cargo::VENCIDA)
+            ->orWhere(fn ($pendiente) => $pendiente->where('estado', Cargo::PENDIENTE)->where('vence_en', '<=', now())));
+
+        return $this->avisarCargos($proximos, self::RECORDATORIO, fn (Cargo $cargo): string => "Tu {$this->nombreLargo($cargo)} vence el {$this->fecha($cargo)}.")
+            + $this->avisarCargos($vencidos, self::MORA, fn (Cargo $cargo): string => "Tu {$this->nombreLargo($cargo)} venció el {$this->fecha($cargo)}. Págala cuanto antes.");
+    }
+
+    private function avisarCargos(Builder $query, string $titulo, \Closure $mensaje): int
+    {
+        $query->whereNotExists(fn ($previo) => $previo->from('notificaciones')->where('notificaciones.objeto_tipo', 'cargo')
+            ->whereColumn('notificaciones.objeto_id', 'cargos.id')->where('notificaciones.titulo', $titulo));
+        $anunciados = 0;
+        foreach ($query->orderBy('id')->get() as $cargo) {
+            $propietarios = $this->propietariosDe($cargo);
+            if ($propietarios === []) {
+                continue;
+            }
+            $this->avisar($propietarios, 'pago', $titulo, $mensaje($cargo), $cargo->villa_id, 'cargo', $cargo->id);
+            $anunciados++;
+        }
+
+        return $anunciados;
+    }
+
+    private function nombreLargo(Cargo $cargo): string
+    {
+        return $cargo->tipo === Cargo::CUOTA_ESPECIAL ? "cuota especial «{$cargo->nombre()}»" : "alícuota de {$cargo->nombre()}";
+    }
+
+    private function fecha(Cargo $cargo): string
+    {
+        return $cargo->vence_en->copy()->setTimezone(Alicuotas::ZONA)->format('d/m/Y');
     }
 
     /** Accounts that use the app: an active villa link, not deactivated, no panel role. @return array<int, int> */

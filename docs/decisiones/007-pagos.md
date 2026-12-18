@@ -21,7 +21,7 @@ La generación corre con `php artisan alicuotas:generar`, programada cada hora: 
 
 ## Pendiente
 
-- Recordatorios y correo con la factura (módulo de notificaciones).
+- Correo con la factura (RF-NT-07). Los recordatorios y el aviso de mora ya están en la [009](009-notificaciones.md).
 - Exportar la cartera a Excel o PDF (panel).
 - Al desvincular una villa, rechazar los pagos «En revisión».
 - Verificar en PostgreSQL el índice parcial de alícuotas y los bloqueos con concurrencia real.

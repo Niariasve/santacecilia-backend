@@ -23,3 +23,10 @@ Artisan::command('notificaciones:publicaciones', function (Notificaciones $notif
 
 // Every minute so a scheduled publication is announced when its time comes.
 Schedule::command('notificaciones:publicaciones')->everyMinute()->withoutOverlapping();
+
+Artisan::command('notificaciones:pagos', function (Notificaciones $notificaciones) {
+    $this->info("Cargos recordados: {$notificaciones->recordarPagos()}");
+})->purpose('Remind owners of charges about to expire and warn about overdue ones');
+
+// Once a day at 09:00 in Ecuador, after the hourly run has marked overdue charges.
+Schedule::command('notificaciones:pagos')->timezone(Alicuotas::ZONA)->dailyAt('09:00')->withoutOverlapping();
