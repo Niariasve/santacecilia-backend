@@ -439,7 +439,7 @@ paths:
                       pagina: { type: integer }
                       ultima_pagina: { type: integer }
                       total: { type: integer }
-                      no_leidas: { type: integer, description: Unread notices of the resident, whatever the filter. }
+                      no_leidas: { type: integer, description: "Unread notices of the resident, whatever the filter." }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/ResidentAccessDenied' }
         '422': { $ref: '#/components/responses/ValidationError' }
