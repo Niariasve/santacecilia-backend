@@ -21,7 +21,7 @@ Runner: SQLite in memory, `composer test`, Pint, OpenAPI validation. Working est
 - T3a · S2/S3/S8/S9 · inline: authentication schema, legacy phone backfill and rollback · locally verified in `2634498`; independent static verification, isolated independent runtime unavailable.
 - T3b · S2/S3/S8 · inline: sign-in and persist normalized phones at registration · `ac47678`; native review approved and acknowledged.
 - T3c · S2/S3/S8 · inline: resident email OTP recovery · partial, local checks passed but independent review did not finish.
-- T3d · S2/S3/S7/S8/S9 · deferred at the user's request: auditable account deactivation and last-villa unlink, including all-token revocation. Resume only on request; authorize the audit schema separately before implementing.
+- T3d · S2/S3/S7/S8/S9 · inline: auditable account deactivation and last-villa unlink, including all-token revocation · resumed on request 2026-12-17; no schema needed (the audit trail exists); see docs/decisiones/010-vinculos.md.
 - T4 · S3/S4/S7/S8/S9 · pending: resident profile, villa association, publications and applicable audit hooks.
 - T5 · S3/S5/S7/S8/S9 · pending: claims and their shared panel transitions.
 - T6 · S3/S6/S7/S8/S9 · pending: statements, payments, invoices and shared panel operations.

@@ -8,7 +8,7 @@ El [contrato OpenAPI](openapi.yaml) describe lo que realmente implementa Laravel
 | `GET /api/v1/me`, `GET /api/v1/villas`, `POST /api/v1/auth/logout` | Implementadas y verificables con tokens creados por las pruebas locales. |
 | `POST /api/v1/auth/login` | Implementado. Acepta correo o teléfono, con al menos uno de los dos verificado, y emite un token por dispositivo. |
 | Recuperación por OTP | Implementada. Usa el correo verificado o, con SMS configurado, el teléfono verificado. |
-| Desactivación y revocación de todos los dispositivos | Pendientes. |
+| Desactivación y revocación de todos los dispositivos | Implementadas como acciones del administrador (sin ruta móvil): al desactivar la cuenta o desvincular su última villa, los tokens dejan de valer (`401`) y el inicio de sesión responde `403`. Ver la [decisión 010](decisiones/010-vinculos.md). |
 | Edición de perfil, asociación de villas, publicaciones, reclamos, pagos y facturas | Implementadas; ver [OpenAPI](openapi.yaml). |
 | `POST /api/v1/me/data-requests`, `GET /api/v1/me/data-export` | Implementadas: solicitud por correo a la administración y copia JSON de los datos personales. Ver la [decisión 008](decisiones/008-privacidad.md). |
 | `GET /api/v1/notificaciones`, `POST /api/v1/notificaciones/{id}/leida`, `POST /api/v1/notificaciones/leidas` | Implementadas: centro con filtros por categoría y no leídas. Ver la [decisión 009](decisiones/009-notificaciones.md). |
