@@ -4,16 +4,48 @@ namespace App\Http\Controllers;
 
 use App\Notifications\SolicitudDatosPersonales;
 use App\Services\ExportarDatosPersonales;
+use App\Services\GestionVinculos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
-/** Personal data rights of the resident (HU-AU-04; RF-AU-03, RF-AU-04). */
+/** Personal data rights of the resident (HU-AU-04; RF-AU-03, RF-AU-04, RF-AU-07). */
 class ResidentPrivacidadController extends Controller
 {
     private const UNAVAILABLE = 'No pudimos enviar tu solicitud. Inténtalo más tarde o escribe a la administración.';
+
+    /** The resident deletes their own account after confirming the password (docs/decisiones/011). */
+    public function destroyAccount(Request $request, GestionVinculos $vinculos): JsonResponse
+    {
+        $input = $request->validate(['current_password' => ['required', 'string', 'max:255']], [
+            'current_password.*' => 'Escribe tu contraseña para eliminar la cuenta.',
+        ]);
+        $user = $request->user();
+        $key = 'account-deletion-password:'.$user->id;
+        abort_if(RateLimiter::tooManyAttempts($key, 5), 429, 'Demasiados intentos con la contraseña. Espera 15 minutos.');
+        if (! Hash::check($input['current_password'], $user->password)) {
+            RateLimiter::hit($key, 900);
+
+            throw ValidationException::withMessages([
+                'current_password' => 'La contraseña no es correcta. Escríbela de nuevo o recupérala desde el inicio de sesión.',
+            ]);
+        }
+        RateLimiter::clear($key);
+
+        $foto = $vinculos->eliminarCuenta($user);
+        if ($foto !== null) {
+            Storage::disk(ResidentProfileController::PHOTO_DISK)->delete($foto);
+        }
+
+        return response()->json(['message' => 'Eliminamos tu cuenta y tus datos personales.'])
+            ->header('Cache-Control', 'no-store, private');
+    }
 
     public function request(Request $request): JsonResponse
     {

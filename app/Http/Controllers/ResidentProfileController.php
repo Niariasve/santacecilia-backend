@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 class ResidentProfileController extends Controller
 {
     /** Photos are private: always this disk, never the configurable default. */
-    private const PHOTO_DISK = 'local';
+    public const PHOTO_DISK = 'local';
 
     private const PHOTO_LINK_MINUTES = 5;
 
