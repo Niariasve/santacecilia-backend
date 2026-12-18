@@ -38,6 +38,9 @@ class Notificaciones
         ?string $objetoTipo = null,
         ?int $objetoId = null,
     ): void {
+        // Column sizes, counting the ellipsis: PostgreSQL rejects longer values and would roll back the change.
+        $titulo = Str::limit($titulo, 117);
+        $mensaje = Str::limit($mensaje, 252);
         $filas = [];
         foreach (array_values(array_unique((array) $userIds)) as $userId) {
             $filas[] = [

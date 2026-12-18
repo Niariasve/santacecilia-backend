@@ -142,6 +142,23 @@ class NotificacionesEventosTest extends PagosTestCase
         ]);
     }
 
+    /** SQLite ignores column lengths; PostgreSQL would roll the whole action back. */
+    public function test_long_texts_are_cut_to_the_column_sizes(): void
+    {
+        $reclamo = $this->reclamo();
+        app(GestionReclamos::class)->responder($this->admin, $reclamo, str_repeat('a', 1000));
+        app(GestionCobros::class)->rechazar($this->admin, $this->payment($this->cargo('2026-10')), str_repeat('b', 1000));
+        app(GestionCobros::class)->cuotaEspecial($this->admin, [$this->villa->id], str_repeat('c', 120), 100, '2026-12-20');
+
+        $notices = $this->notices($this->resident);
+        $this->assertCount(3, $notices);
+        foreach ($notices as $notice) {
+            $this->assertLessThanOrEqual(120, mb_strlen($notice->titulo));
+            $this->assertLessThanOrEqual(255, mb_strlen($notice->mensaje));
+        }
+        $this->assertStringEndsWith('...', $notices[0]->mensaje);
+    }
+
     private function notices(User $user): \Illuminate\Support\Collection
     {
         return DB::table('notificaciones')->where('user_id', $user->id)->orderBy('id')->get();
