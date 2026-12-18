@@ -3,10 +3,15 @@
 namespace App\Services;
 
 use App\Models\Cargo;
+use App\Models\Factura;
 use App\Models\Publicacion;
 use App\Models\User;
+use App\Models\Villa;
+use App\Notifications\ConvocatoriaPublicada;
+use App\Notifications\FacturaDisponible;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 /** In-app notification center (RF-NT-01, RF-NT-04). Push delivery is a separate channel. */
@@ -74,11 +79,41 @@ class Notificaciones
             $residentes = $this->residentes();
             foreach ($pendientes as $publicacion) {
                 $this->avisar($residentes, 'publicacion', $publicacion->titulo, Str::limit($publicacion->texto, 200), null, 'publicacion', $publicacion->id);
+                if ($publicacion->categoria === 'convocatoria') {
+                    $this->enviar($residentes, new ConvocatoriaPublicada(
+                        $publicacion->titulo,
+                        $publicacion->texto,
+                        $publicacion->evento_en?->copy()->setTimezone(Alicuotas::ZONA)->format('d/m/Y H:i'),
+                        $publicacion->evento_lugar,
+                    ));
+                }
             }
             Publicacion::query()->whereKey($pendientes->modelKeys())->update(['notificada_en' => now()]);
 
             return $pendientes->count();
         });
+    }
+
+    /** Emails the invoice, with its PDF, to the owners with a verified address (RF-NT-07). @param array<int, int> $userIds */
+    public function enviarFactura(Cargo $cargo, Factura $factura, array $userIds, bool $actualizada): void
+    {
+        $villa = Villa::query()->findOrFail($cargo->villa_id);
+        $this->enviar($userIds, new FacturaDisponible(
+            $cargo->nombre(),
+            "etapa {$villa->stage}, manzana {$villa->block}, villa {$villa->number}",
+            $factura->numero,
+            $factura->ruta_pdf,
+            $actualizada,
+        ));
+    }
+
+    /** Only verified addresses: an unconfirmed one may belong to someone else. @param array<int, int> $userIds */
+    private function enviar(array $userIds, \Illuminate\Notifications\Notification $notificacion): void
+    {
+        $destinatarios = User::query()->whereIn('id', $userIds)->whereNotNull('email')->whereNotNull('email_verified_at')->get();
+        if ($destinatarios->isNotEmpty()) {
+            Notification::send($destinatarios, $notificacion);
+        }
     }
 
     /**

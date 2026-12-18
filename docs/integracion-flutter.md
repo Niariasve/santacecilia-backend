@@ -12,7 +12,7 @@ El [contrato OpenAPI](openapi.yaml) describe lo que realmente implementa Laravel
 | Edición de perfil, asociación de villas, publicaciones, reclamos, pagos y facturas | Implementadas; ver [OpenAPI](openapi.yaml). |
 | `POST /api/v1/me/data-requests`, `GET /api/v1/me/data-export` | Implementadas: solicitud por correo a la administración y copia JSON de los datos personales. Ver la [decisión 008](decisiones/008-privacidad.md). |
 | `GET /api/v1/notificaciones`, `POST /api/v1/notificaciones/{id}/leida`, `POST /api/v1/notificaciones/leidas` | Implementadas: centro con filtros por categoría y no leídas. Ver la [decisión 009](decisiones/009-notificaciones.md). |
-| Push (FCM) y correos de notificación | Pendientes. La app debe consultar el centro; hoy no recibe avisos en segundo plano. |
+| Push (FCM) | Pendiente. La app debe consultar el centro; hoy no recibe avisos en segundo plano. Los correos de factura y convocatoria ya salen (decisión 009). |
 
 ## Probar el registro
 

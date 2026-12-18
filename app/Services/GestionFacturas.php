@@ -88,8 +88,10 @@ class GestionFacturas
                     $factura->only(['numero', 'ruta_pdf', 'ruta_xml'])
                 );
                 $cargo->refresh();
+                $propietarios = $this->notificaciones->propietariosDe($cargo);
+                $this->notificaciones->enviarFactura($cargo, $factura, $propietarios, $anterior !== null);
                 $this->notificaciones->avisar(
-                    $this->notificaciones->propietariosDe($cargo),
+                    $propietarios,
                     'factura',
                     $anterior === null ? 'Tu factura ya está disponible' : 'Actualizamos tu factura',
                     'Puedes ver y descargar la factura de '.$cargo->nombre().'.',
