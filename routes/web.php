@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\PanelComentarioController;
 use App\Http\Controllers\PanelLoginController;
 use App\Http\Controllers\PanelReclamoController;
 use App\Http\Controllers\PanelSessionController;
@@ -43,6 +44,14 @@ Route::middleware([ExpireIdlePanelSession::class, 'auth:web', 'can:manage-claims
         Route::get('/', [PanelReclamoController::class, 'index'])->name('index');
         Route::get('/{reclamo}', [PanelReclamoController::class, 'show'])->whereNumber('reclamo')->name('show');
         Route::post('/{reclamo}/priority', [PanelReclamoController::class, 'priority'])->whereNumber('reclamo')->name('priority');
+    });
+
+Route::middleware([ExpireIdlePanelSession::class, 'auth:web', 'can:moderate-comments'])
+    ->prefix('panel/comentarios')
+    ->name('panel.comentarios.')
+    ->group(function (): void {
+        Route::get('/', [PanelComentarioController::class, 'index'])->name('index');
+        Route::post('/{comentario}/hide', [PanelComentarioController::class, 'hide'])->whereNumber('comentario')->name('hide');
     });
 
 Route::middleware([ExpireIdlePanelSession::class, 'guest:web'])->group(function (): void {

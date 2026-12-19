@@ -8,6 +8,7 @@ use App\Models\Publicacion;
 use App\Models\User;
 use App\Services\Concerns\ExigeAdministrador;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,8 @@ use Illuminate\Validation\ValidationException;
 class GestionPublicaciones
 {
     use ExigeAdministrador;
+
+    public const FILTROS = ['reportados', 'visibles', 'ocultos'];
 
     public function __construct(private readonly Bitacora $bitacora, private readonly Notificaciones $notificaciones)
     {
@@ -132,6 +135,24 @@ class GestionPublicaciones
 
             return $respuesta;
         });
+    }
+
+    /**
+     * Residents' comments for moderation, with the author's full name and villas.
+     * Reported ones put the most reported first (RF-FN-15).
+     */
+    public function comentarios(User $actor, string $filtro = 'reportados'): Paginator
+    {
+        $this->exigirAdministrador($actor);
+        Validator::make(['filtro' => $filtro], ['filtro' => ['required', Rule::in(self::FILTROS)]], ['filtro.*' => 'Elige uno de los filtros.'])->validate();
+
+        return Comentario::query()->where('de_administracion', false)
+            ->with(['autor.villas', 'publicacion', 'reportes', 'ocultador'])->withCount('reportes')
+            ->when($filtro === 'ocultos', fn ($query) => $query->whereNotNull('oculto_en')->orderByDesc('oculto_en'))
+            ->when($filtro !== 'ocultos', fn ($query) => $query->whereNull('oculto_en'))
+            ->when($filtro === 'reportados', fn ($query) => $query->has('reportes')->orderByDesc('reportes_count'))
+            ->orderByDesc('creado_en')->orderByDesc('id')
+            ->simplePaginate(50)->withQueryString();
     }
 
     public function ocultar(User $actor, Comentario $comentario): void
