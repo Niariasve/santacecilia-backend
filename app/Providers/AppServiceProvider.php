@@ -30,16 +30,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $isAdministrator = static fn (User $user): bool => DB::table('user_roles')
+        Gate::define('manage-claims', static fn (User $user): bool => DB::table('user_roles')
             ->where('user_id', $user->getKey())
             ->where('role', 'administrator')
-            ->exists();
-        Gate::define('manage-claims', $isAdministrator);
-        Gate::define('moderate-comments', $isAdministrator);
+            ->exists());
 
         Gate::define('has-panel-role', static fn (User $user): bool => DB::table('user_roles')
             ->where('user_id', $user->getKey())
             ->whereIn('role', ['administrator', 'accountant'])
             ->exists());
+
+        // Same people as the claims inbox: administrators only.
+        Gate::define('moderate-comments', static fn (User $user): bool => Gate::forUser($user)->allows('manage-claims'));
     }
 }
