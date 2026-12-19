@@ -22,7 +22,7 @@ class ResidentPasswordResetCode extends Notification implements ShouldBeEncrypte
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage())
-            ->mailer('smtp')
+            ->mailer(config('mail.code_mailer'))
             ->subject('Código para recuperar tu contraseña')
             ->line('Tu código es: '.$this->code)
             ->line('El código caduca en 5 minutos. Si no solicitaste este cambio, ignora este correo.');

@@ -20,7 +20,7 @@ class PanelLoginCode extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage())
-            ->mailer('smtp')
+            ->mailer(config('mail.code_mailer'))
             ->subject('Código de acceso al panel')
             ->greeting('Hola')
             ->line('Tu código de un solo uso es: '.$this->code)

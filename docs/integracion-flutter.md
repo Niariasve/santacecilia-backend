@@ -33,7 +33,7 @@ Al registrarse, proporcionar un celular ecuatoriano en formato nacional (por eje
 
 Enviar `{"email":"resident@example.test"}` a `POST /api/v1/auth/password-recovery/challenge`. El `202` trae un `challenge_id` y no confirma si el correo existe o si se envió un código. Para completar la recuperación, enviar `challenge_id`, `otp` de seis dígitos como cadena y la nueva `password` a `POST /api/v1/auth/password-recovery/reset`. El `204` no trae un token: volver al login. El código vence en cinco minutos o después de cinco intentos incorrectos. Esperar al menos un minuto antes de pedir otro.
 
-El correo de recuperación usa la cola cifrada de Laravel. En un entorno de integración, el backend necesita un trabajador de cola activo y SMTP configurado para el buzón de prueba.
+El correo de recuperación usa la cola cifrada de Laravel. En un entorno de integración, el backend necesita un trabajador de cola activo y el correo configurado (ver [Correo](correo.md)).
 
 ## Verificación reproducible sin correo externo
 

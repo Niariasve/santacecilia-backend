@@ -20,7 +20,7 @@ class VillaInvitationCode extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage())
-            ->mailer('smtp')
+            ->mailer(config('mail.code_mailer'))
             ->subject('Invitación para registrar tu villa')
             ->greeting('Hola')
             ->line('Tu código de invitación es: '.$this->code)
