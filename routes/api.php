@@ -35,6 +35,7 @@ Route::prefix('v1')->group(function () use ($registrationRoutes): void {
     Route::middleware(['auth:sanctum', EnsureResidentMobileAccess::class])->group(function (): void {
         Route::get('/me', [ResidentProfileController::class, 'show']);
         Route::patch('/me', [ResidentProfileController::class, 'update'])->middleware('throttle:20,1,resident-profile');
+        Route::delete('/me', [ResidentPrivacidadController::class, 'destroyAccount'])->middleware('throttle:10,1,resident-account-deletion');
         Route::post('/me/contact-changes', [ResidentProfileController::class, 'requestContactChange'])
             ->middleware('throttle:5,1,resident-contact-challenge');
         Route::post('/me/contact-changes/{challenge}/verify', [ResidentProfileController::class, 'verifyContactChange'])

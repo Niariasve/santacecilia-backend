@@ -39,6 +39,15 @@ class GestionCobros
     public function rechazar(User $actor, Pago $pago, string $motivo): void
     {
         $this->exigirAdministrador($actor);
+        $this->rechazarPorDesvinculo($actor, $pago, $motivo);
+    }
+
+    /**
+     * Rejection caused by an unlink (GestionVinculos), which already checked who
+     * may do it: the administration, or the resident deleting their own account.
+     */
+    public function rechazarPorDesvinculo(User $actor, Pago $pago, string $motivo): void
+    {
         $motivo = trim($motivo);
         $this->validar(['motivo' => $motivo], ['motivo' => ['required', 'string', 'max:1000']], [
             'motivo.*' => 'Escribe el motivo del rechazo, hasta 1000 caracteres.',

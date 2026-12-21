@@ -65,6 +65,16 @@ class GestionReclamos
     public function rechazar(User $actor, Reclamo $reclamo, string $motivo): Reclamo
     {
         $this->exigirAdministrador($actor);
+
+        return $this->rechazarPorDesvinculo($actor, $reclamo, $motivo);
+    }
+
+    /**
+     * Rejection caused by an unlink (GestionVinculos), which already checked who
+     * may do it: the administration, or the resident deleting their own account.
+     */
+    public function rechazarPorDesvinculo(User $actor, Reclamo $reclamo, string $motivo): Reclamo
+    {
         $motivo = $this->texto('motivo', $motivo);
         $abiertos = [Reclamo::NUEVO, Reclamo::ASIGNADO, Reclamo::EN_PROGRESO, Reclamo::EN_ESPERA];
 

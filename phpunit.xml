@@ -27,6 +27,8 @@
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
         <env name="MAIL_MAILER" value="array"/>
+        <env name="MAIL_CODE_MAILER" value="array"/>
+        <env name="BREVO_API_KEY" value=""/>
         <env name="PRIVATE_FILES_DRIVER" value="local" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

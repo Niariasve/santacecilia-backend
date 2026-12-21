@@ -245,6 +245,39 @@ paths:
         '403': { $ref: '#/components/responses/ResidentAccessDenied' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { description: Too many requests. }
+    delete:
+      summary: Delete the resident's own account
+      description: >-
+        Needs the current password. Every villa is unlinked with the reason «Cuenta eliminada»
+        (open claims and payments under review are rejected, their charges go back to Pendiente or Vencida),
+        the account is deactivated, every token is revoked and the personal data is anonymized.
+        Claims, payments and invoices stay with the villa. Five wrong passwords block it for 15 minutes.
+        See docs/decisiones/011.
+      security:
+        - ResidentBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password]
+              properties:
+                current_password: { type: string, maxLength: 255 }
+      responses:
+        '200':
+          description: The account was deleted; the token used no longer works.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string, example: Eliminamos tu cuenta y tus datos personales. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ResidentAccessDenied' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: Too many wrong passwords or requests. }
   /api/v1/me/contact-changes:
     post:
       summary: Send a code to a new email or phone

@@ -20,7 +20,7 @@ class ResidentRegistrationCode extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage())
-            ->mailer('smtp')
+            ->mailer(config('mail.code_mailer'))
             ->subject('Código para verificar tu correo')
             ->line('Tu código de verificación es: '.$this->code)
             ->line('El código caduca en 5 minutos.')

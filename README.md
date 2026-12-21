@@ -54,5 +54,6 @@ Abrir Codex desde la raíz del proyecto y verificar que reconozca `laravel-boost
 - [Documentos de contexto](docs/contexto/README.md) e [instrucciones para agentes](AGENTS.md)
 - [Diseño del panel](DESIGN.md) y [primera unidad propuesta](docs/primera-unidad.md)
 
+- [Correo con Brevo](docs/correo.md)
 - [Entorno y autenticación](docs/decisiones/001-entorno-y-autenticacion.md)
 - [Reglas operativas de fase 1](docs/decisiones/002-reglas-operativas-fase-1.md)
