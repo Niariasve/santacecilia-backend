@@ -35,7 +35,7 @@ class SolicitudDatosPersonales extends Notification
     {
         $tipo = self::TIPOS[$this->tipo];
         $message = (new MailMessage())
-            ->mailer('smtp')
+            ->mailer(config('mail.code_mailer'))
             ->subject("Solicitud de {$tipo} de datos personales")
             ->line("Un residente pidió el derecho de {$tipo} sobre sus datos personales.")
             ->line("Nombre: {$this->nombre}")
