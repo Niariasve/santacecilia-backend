@@ -11,7 +11,7 @@
 | Marca «Editada» · HU-FN-09 | La API la envía. | Implementado. |
 | Límites | Título 120, texto 2500, comentario 1000, hasta 10 imágenes JPG o PNG de 5 MB. | Implementado. |
 | Vigencia · RF-FN-05 | Opcional: sin fecha, la publicación no vence. | Implementado. |
-| Panel · HU-FN-05/07/09/10 | Primero la API; las pantallas quedan pendientes. | Casos de uso en `GestionPublicaciones`, sin rutas. |
+| Panel · HU-FN-05/07/09/10 | Primero la API; las pantallas quedan pendientes. | Moderación de comentarios (HU-FN-07) en `/panel/comentarios`. El resto son casos de uso en `GestionPublicaciones`, sin rutas. |
 | Notificaciones · HU-FN-05, RF-NT-10 | Se hacen en el módulo de notificaciones. | Pendiente. |
 
 Las claves y rutas nuevas usan español, según `AGENTS.md`; los módulos anteriores usan inglés y no se cambiaron.

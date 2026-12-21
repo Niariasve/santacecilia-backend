@@ -39,5 +39,8 @@ class AppServiceProvider extends ServiceProvider
             ->where('user_id', $user->getKey())
             ->whereIn('role', ['administrator', 'accountant'])
             ->exists());
+
+        // Same people as the claims inbox: administrators only.
+        Gate::define('moderate-comments', static fn (User $user): bool => Gate::forUser($user)->allows('manage-claims'));
     }
 }

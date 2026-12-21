@@ -15,6 +15,9 @@
             @can('manage-claims')
                 <a href="{{ route('panel.reclamos.index') }}" @if (request()->routeIs('panel.reclamos.*')) aria-current="page" @endif class="nav-link">Reclamos</a>
             @endcan
+            @can('moderate-comments')
+                <a href="{{ route('panel.comentarios.index') }}" @if (request()->routeIs('panel.comentarios.*')) aria-current="page" @endif class="nav-link">Comentarios</a>
+            @endcan
             @can('viewAny', App\Models\Villa::class)
                 <a href="{{ route('panel.villas.index') }}" @if (request()->routeIs('panel.villas.*')) aria-current="page" @endif class="nav-link">Villas</a>
             @endcan
